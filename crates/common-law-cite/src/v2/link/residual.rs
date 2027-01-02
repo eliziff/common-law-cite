@@ -561,8 +561,17 @@ fn build_auth_table(
         let mut rep_start_pages: Vec<u32> = Vec::new();
         let mut journal_start_page: Option<u32> = None;
 
-        // First pick head_out_id: prefer first non-caption, non-authority-list body Full member!
+        // First pick head_out_id: prefer cluster.head_cite (already demotes plain doc titles
+        // and bad leg heads), else first non-caption, non-authority-list body Full member!
         let mut fallback_full_out: Option<u32> = None;
+        if let Some(hm) = meta.get(cl.head_cite as usize) {
+            if !hm.dropped && hm.form == Form::Full && !hm.in_caption && !hm.in_authority_list {
+                if let Some(oid) = map_raw_out(&scratch.raw_to_out, cl.head_cite) {
+                    live_full_out = Some(oid);
+                    fallback_full_out = Some(oid);
+                }
+            }
+        }
         for &mi in members {
             let m = &meta[mi as usize];
             if m.dropped { continue; }
@@ -1074,7 +1083,17 @@ fn harvest_lexical_short_forms(
         let t = a.title_raw.as_str();
         if a.authority == Authority::Case {
             if let Some((pl, df)) = extract_party_slices(t) {
-                for party in [pl, df] {
+                let pl_c = normalize_ref_name(clean_party_ref(pl));
+                let pl_institutional = pl_c.len() < 4
+                    || is_generic_or_institutional_party(pl_c)
+                    || is_institutional_office_phrase(pl_c)
+                    || explicit_title_jur(pl_c).is_some()
+                    || canonical_jur_id(pl_c).is_some();
+                // Bluebook 10.9(a)(i): only harvest respondent (`df`) for bare prose matching
+                // when the first party (`pl`) is a frequent institutional/government litigant.
+                let parties: [&str; 2] = [pl, if pl_institutional { df } else { "" }];
+                for party in parties {
+                    if party.is_empty() { continue; }
                     let pc = normalize_ref_name(clean_party_ref(party));
                     if pc.len() >= 4
                         && !is_generic_or_institutional_party(pc)
@@ -2517,5 +2536,16 @@ mod tests {
             assert!(!sp3.contains(&bad), "prose entity `{bad}` leaked as bare case citation: {sp3:?}");
         }
         assert!(!res3.slots.iter().any(|s| s.form_bucket == 0 && s.span.slice(doc3).contains("10")), "bracketed endnote [14] Ibid jumped across [13] Memorandum");
+
+        // 7. Bluebook 10.9(a)(i): never harvest private-party respondents (`df`) when `pl` is distinctive,
+        //    while still harvesting respondents of government/Crown cases (`R v. Oakes` -> `Oakes`).
+        let doc4 = "In Dunlap v. Cash America Pawn, 158 B.R. 724 (M.D. Tenn. 1993), the court held. \
+            See Marbury v. Madison, 5 U.S. 137 (1803), and R. v. Oakes, [1986] 1 S.C.R. 103. \
+            Full title would vest in Cash America Pawn. As Madison argued in Congress, Oakes governs.";
+        let (_v4, res4) = extract_with_residuals_into(doc4, &opts, &mut scratch);
+        let sp4: Vec<&str> = res4.slots.iter().map(|s| s.span.slice(doc4)).collect();
+        assert!(!sp4.contains(&"Cash America Pawn"), "private-party respondent Cash America Pawn harvested: {sp4:?}");
+        assert!(!sp4.contains(&"Madison"), "private-party respondent Madison harvested: {sp4:?}");
+        assert!(sp4.contains(&"Oakes"), "government-plaintiff respondent Oakes must still be harvested: {sp4:?}");
     }
 }

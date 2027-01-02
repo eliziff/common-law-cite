@@ -1751,8 +1751,9 @@ fn group_parallels(text: &str, cites: &[ParsedCite], parens: &[ParsedParen], met
                     continue;
                 }
             }
+            let group_has_case = (start..end).any(|j| meta[j].authority == Authority::Case);
             for k in start..end {
-                if (k > start || (start + 1..end).any(|j| meta[j].authority == Authority::Case)) && meta[k].authority == Authority::Journal {
+                if group_has_case && meta[k].authority == Authority::Journal {
                     meta[k].authority = Authority::Case;
                     if meta[k].format == Some(Format::Publication) { meta[k].format = Some(Format::Reporter); }
                 }

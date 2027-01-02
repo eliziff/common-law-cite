@@ -114,7 +114,7 @@ fn prev_dotted_series(scan: &DocScan<'_>, back: usize, letters: &[&str]) -> Opti
 #[inline(always)] fn opt_yr(yr: Option<YearSpan>) -> (Option<ByteSpan>, Option<i32>) { yr.map_or((None, None), |(s, n)| (Some(s), n)) }
 #[inline(always)] fn sub_authority_for_label(label: &str) -> Authority {
     if matches_ascii_ci(label.trim_end_matches('.'), &[
-        "general assembly resolution", "general comment", "un", "unga", "fccc", "unhcr", "icc-asp", "wt",
+        "general assembly resolution", "general comment", "un", "unga", "fccc", "unhcr", "icc-asp", "wt", "cab",
         "gg", "government gazette", "extraordinary gazette", "gazette extraordinary", "official gazette",
         "rev rul", "rev. rul", "rev proc", "rev. proc", "circular", "notification", "resolution", "proclamation",
     ]) { Authority::GovernmentDocument } else { Authority::Regulation }
@@ -161,6 +161,7 @@ const BAD_PRE_KW: &[&str] = &[
     "order", "proclamation", "regulation", "regulations", "resolution", "circular", "notice", "notification", "gn", "ln", "si", "sr", "sro",
     "gg", "so", "sl", "stb", "cran", "crp", "crl", "civ", "cri", "crim", "app", "wp", "slp", "ca", "sa", "fa", "cr", "cpla",
     "award", "awards", "arbitral", "arbitration", "paper", "sessional", "referral", "scheme",
+    "digest", "gazette", "bulletin", "report", "monitor", "alert",
 ];
 const PROSE_PRE_KW: &[&str] = &[
     "in", "on", "by", "for", "since", "from", "to", "until", "after", "before", "during", "as", "out", "end", "start", "rest", "first",
@@ -375,7 +376,7 @@ fn parse_cap_at(scan: &DocScan<'_>, ci: usize, is_cap: bool) -> Option<(usize, B
         && ((ci > 0 && toks[ci - 1].kind == TokKind::LParen)
             || (ci >= 2 && toks[ci - 1].kind == TokKind::Comma && is_leg_noun(scan, ci - 2))
             || ch_s.split_once(':').is_some_and(|(_, r)| r.len() == 2 && r.starts_with('0')));
-    let ok = !cw.eq_ignore_ascii_case("chapter") || (ci > 0 && toks[ci - 1].kind == TokKind::LParen) || chapter_colon_ok || ch_s.bytes().any(|b| b.is_ascii_alphabetic())
+    let ok = !matches_ascii_ci(cw, &["chapter", "chapitre"]) || (ci > 0 && toks[ci - 1].kind == TokKind::LParen) || chapter_colon_ok || ch_s.bytes().any(|b| b.is_ascii_alphabetic())
         || (is_cap && ((ci >= 2 && toks[ci - 1].kind == TokKind::Comma && is_leg_noun(scan, ci - 2))
             || (scan.is_word_ci(ch_end, "of") && scan.is_word_ci(ch_end + 1, "the") && scan.is_word_ci(ch_end + 2, "laws"))));
     if !ok { return None; }
@@ -394,14 +395,18 @@ fn parse_cap_at(scan: &DocScan<'_>, ci: usize, is_cap: bool) -> Option<(usize, B
         }
         return Some((ch_end, scan.tok_span(ci, ch_end), LegCite::Cap { chapter: ch_sp, year: None, authority: Authority::Statute }, None));
     }
-    let (mut end_i, mut yr, q) = (ch_end, (None, None), scan.skip_comma(ch_end));
+    let (mut end_i, mut yr, q, mut cap_ch, mut cap_auth) = (ch_end, (None, None), scan.skip_comma(ch_end), ch_sp, Authority::Statute);
     if is_same_line(scan, q) && scan.is_word_ci(q, "sub") && scan.is_word_ci(scan.skip_dot(q + 1), "leg") {
         let q = scan.skip_dot(scan.skip_dot(q + 1) + 1);
         end_i = q + usize::from(toks.get(q).is_some_and(|t| !t.has(tf::NEWLINE_BEFORE) && matches!(t.kind, TokKind::Word | TokKind::Number) && t.len <= 5));
     } else if ci > 0 && toks[ci - 1].kind == TokKind::LParen && is_same_line(scan, q) {
-        let sub_tail = if tok_eq_any(scan, q, &["R", "Rg", "O", "N", "Rule"]) && scan.is_num_le(q + 1, 4) && scan.is_kind(q + 2, TokKind::RParen) { Some(q + 2) }
+        let named_sub = tok_eq_any(scan, q, &["Declaration", "Order", "Notification", "Direction"]) && scan.is_num_le(q + 1, 4) && scan.is_kind(q + 2, TokKind::RParen);
+        let sub_tail = if named_sub || (tok_eq_any(scan, q, &["R", "Rg", "O", "N", "Rule"]) && scan.is_num_le(q + 1, 4) && scan.is_kind(q + 2, TokKind::RParen)) { Some(q + 2) }
             else if toks.get(q).is_some_and(|t| { let w = t.slice(scan.text); t.kind == TokKind::Word && (w.starts_with('R') || w.starts_with("Rg") || w.starts_with('O')) && w.len() <= 5 && w.as_bytes().last().is_some_and(u8::is_ascii_digit) }) && scan.is_kind(q + 1, TokKind::RParen) { Some(q + 1) } else { None };
-        if let Some(te) = sub_tail.filter(|&te| !scan.is_word_any(te + 1, &["rules", "regulations", "order"]) || !scan.is_cap(te + 1)) { end_i = te; }
+        if let Some(te) = sub_tail.filter(|&te| !scan.is_word_any(te + 1, &["rules", "regulations", "order"]) || !scan.is_cap(te + 1)) {
+            end_i = te;
+            if named_sub { cap_ch = scan.tok_span(p, te); cap_auth = Authority::Regulation; }
+        }
     }
     let tq = scan.skip_comma(end_i);
     if let Some(after_lfn) = try_dotted_or_plain(scan, tq, "LFN", b"LFN") {
@@ -434,7 +439,7 @@ fn parse_cap_at(scan: &DocScan<'_>, ci: usize, is_cap: bool) -> Option<(usize, B
         && ci >= 2 && toks[ci - 1].kind == TokKind::Comma && !is_leg_noun(scan, ci - 2) && !toks[ci - 2].has(tf::IS_YEAR) && toks[ci - 2].kind != TokKind::RParen
         && scan.is_kind(end_i, TokKind::Dot)
     { return None; }
-    Some((end_i, scan.tok_span(ci, end_i), LegCite::Cap { chapter: ch_sp, year: yr.0, authority: Authority::Statute }, yr.1))
+    Some((end_i, scan.tok_span(ci, end_i), LegCite::Cap { chapter: cap_ch, year: yr.0, authority: cap_auth }, yr.1))
 }
 
 fn parse_oj(scan: &DocScan<'_>, ci: usize) -> Option<(usize, ByteSpan, ByteSpan, ByteSpan, Option<i32>)> {
@@ -547,7 +552,12 @@ fn parse_num_and_low_legislation(scan: &DocScan<'_>, options: &Options, jm: JurM
                     let ts = walk_title_back(scan, lni);
                     push_leg(out, ByteSpan::new(toks[ts].start as usize, toks[if in_p { yr_end_i } else { yr_end_i - 1 }].end()), num_c(ntok.span(), Some(toks[yr_i].span()), leg_authority(toks[lni].slice(scan.text))), parse_year_i32(toks[yr_i].slice(scan.text)), "numbered_statute_grammar"); continue;
                 }
-                let bad_pre = (start_i.saturating_sub(14)..start_i).rev().take_while(|&k| toks[k].kind != TokKind::Semi && !toks[k].has(tf::BLANK_LINE_BEFORE)).any(|k| { let tk = toks[k]; if tk.kind != TokKind::Word { return false; } let w = tk.slice(scan.text); (tk.has(tf::STARTS_UPPER) && matches_ascii_ci(w, &["act", "acts"])) || matches_ascii_ci(w, BAD_PRE_KW) || (w.len() == 1 && tk.has(tf::ALL_UPPER) && is_tight_dot(scan, k + 1)) || is_month(w) });
+                let bad_pre = (start_i.saturating_sub(14)..start_i).rev().take_while(|&k| toks[k].kind != TokKind::Semi && !toks[k].has(tf::BLANK_LINE_BEFORE)).any(|k| { let tk = toks[k]; if tk.kind != TokKind::Word { return false; } let w = tk.slice(scan.text); (tk.has(tf::STARTS_UPPER) && matches_ascii_ci(w, &["act", "acts"])) || matches_ascii_ci(w, BAD_PRE_KW) || (w.len() == 1 && tk.has(tf::ALL_UPPER) && is_tight_dot(scan, k + 1)) || is_month(w) })
+                    // Broken PDF line wrap right after `Civil Application No.\n\nNai 189 of 2001`.
+                    || (!has_no_pfx && !in_p && start_i >= 2 && toks[start_i - 1].has(tf::BLANK_LINE_BEFORE) && {
+                        let pk = start_i - 2 - usize::from(start_i >= 3 && toks[start_i - 2].kind == TokKind::Dot);
+                        scan.is_word_any(pk, NO_NUM_KW)
+                    });
                 let pre_u = if start_i >= 2 && toks[start_i - 1].kind == TokKind::Dot { start_i - 2 } else { start_i.saturating_sub(1) };
                 let bare_caption_no = !in_p && !is_van && ((has_no_pfx && scan.is_word_ci(start_i, "number")) || (start_i > 0 && is_upper_range(scan, pre_u, 2, 5)));
                 let ok_bare = has_no_pfx || is_van || in_p || (ntok.len <= 3 && {
@@ -557,8 +567,13 @@ fn parse_num_and_low_legislation(scan: &DocScan<'_>, options: &Options, jm: JurM
                             || ((ntok.has(tf::NEWLINE_BEFORE) || pre_t.is_none_or(|t| matches!(t.kind, TokKind::Semi | TokKind::Comma) || (t.kind == TokKind::Number && t.len <= 3 && t.has(tf::NEWLINE_BEFORE))))
                                 && toks.get(yr_end_i).is_none_or(|t| matches!(t.kind, TokKind::Dot | TokKind::Semi | TokKind::Comma | TokKind::RParen | TokKind::LParen) || t.has(tf::NEWLINE_BEFORE))))
                 });
-                let after_span = yr_end_i + usize::from(in_p);
-                let followed_by_case = toks.get(after_span).is_some_and(|t| {
+                let mut after_span = yr_end_i + usize::from(in_p);
+                if in_p && scan.is_kind(after_span, TokKind::RParen) { after_span += 1; }
+                let case_paren_dkt = in_p && {
+                    let pre = scan.clause_before(toks[start_i - 1].start as usize, 96);
+                    DocScan::has_versus(pre) || contains_any_ascii_ci(pre, &[b"in re ", b"re "])
+                };
+                let followed_by_case = case_paren_dkt || toks.get(after_span).is_some_and(|t| {
                     (t.kind == TokKind::LBracket && scan.is_year(after_span + 1))
                         || (t.kind == TokKind::LParen && scan.is_word_ci(after_span + 1, "unreported"))
                         || (!has_no_pfx && !in_p && t.kind == TokKind::Semi && {
@@ -582,8 +597,15 @@ fn parse_num_and_low_legislation(scan: &DocScan<'_>, options: &Options, jm: JurM
         if flags & sflags::TREATY_SERIES != 0 {
             let tp = skip_no_opt(scan, scan.skip_comma(ser_end), NO_KW);
             if scan.is_num_le(tp, 5) && not_blank(scan, tp) {
-                let (yr_opt, vol_opt, yn) = if ntok.has(tf::IS_YEAR) { (Some(vol_span), None, parse_year_i32(ntok.slice(scan.text))) } else { (None, Some(vol_span), None) };
-                push_leg(out, scan.tok_span(ni, tp + 1), LegCite::Treaty { series: Some(ser_span), volume: vol_opt, number: Some(toks[tp].span()), year: yr_opt }, yn, "treaty_grammar"); continue;
+                let (mut end_i, yr_opt, vol_opt, yn) = if ntok.has(tf::IS_YEAR) {
+                    (tp + 1, Some(vol_span), None, parse_year_i32(ntok.slice(scan.text)))
+                } else if let Some((ye, ys, ynv)) = eat_paren_year(scan, tp + 1) {
+                    (ye, Some(ys), Some(vol_span), ynv)
+                } else {
+                    (tp + 1, None, Some(vol_span), None)
+                };
+                if end_i < tp + 1 { end_i = tp + 1; }
+                push_leg(out, scan.tok_span(ni, end_i), LegCite::Treaty { series: Some(ser_span), volume: vol_opt, number: Some(toks[tp].span()), year: yr_opt }, yn, "treaty_grammar"); continue;
             }
         }
         if flags & sflags::SERIES == 0 { continue; }
@@ -666,10 +688,17 @@ fn parse_year_anchored_legislation(scan: &DocScan<'_>, jm: JurMask, out: &mut Pa
             }
         }
         if let Some((ch_end, ch_sp)) = try_double_c_ch(scan, cp, &["c", "ch", "chapter"]) {
+            let prev_lbracket = yi > 0 && toks[yi - 1].kind == TokKind::LBracket;
             let is_month_ch = !prev_open_br && jp_opt.is_none() && yi > 0 && toks[yi - 1].kind == TokKind::Word && is_month(toks[yi - 1].slice(scan.text));
-            let is_leg_cap_ch = !prev_open_br && jp_opt.is_none() && tok_word_eq(scan, cp, "Ch")
+            let is_author_book_ch = !prev_open_br && jp_opt.is_none() && scan.is_word_ci(cp, "ch")
+                && yi >= 2 && toks[yi - 1].kind == TokKind::Comma && toks[yi - 2].kind == TokKind::Word
+                && !is_leg_noun(scan, yi - 2)
+                && voc.first_info(toks[yi - 2].slice(scan.text)).is_none_or(|f| f.flags & sflags::SERIES == 0);
+            let is_leg_cap_ch = (!prev_open_br && jp_opt.is_none() && tok_word_eq(scan, cp, "Ch")
                 && ((yi > 0 && scan.is_cap(yi - 1) && crate::text::is_instrument_trigger(toks[yi - 1].slice(scan.text)))
-                    || (yi >= 2 && toks[yi - 1].kind == TokKind::Comma && !is_leg_noun(scan, yi - 2)));
+                    || (yi >= 2 && toks[yi - 1].kind == TokKind::Comma && !is_leg_noun(scan, yi - 2))))
+                || is_author_book_ch
+                || (prev_lbracket && !bracketed_series_yr && (scan.is_word_ci(cp, "ch") || tok_word_eq(scan, cp, "C")));
             if !is_month_ch && !is_leg_cap_ch && (!scan.is_word_ci(cp, "chapter") || bracketed_series_yr) && (!prev_open_br || jp_opt.is_some() || closed_br) {
                 let back = yi - usize::from(yi > 0 && toks[yi - 1].kind == TokKind::Comma);
                 if let Some(hit) = prev_dotted_series(scan, back, &["R", "C", "S"]).or_else(|| prev_dotted_series(scan, back, &["R", "S"])) { (start_b, ser_sp) = hit; }
@@ -682,9 +711,10 @@ fn parse_year_anchored_legislation(scan: &DocScan<'_>, jm: JurMask, out: &mut Pa
         if is_same_line(scan, yi + 1) && scan.is_word_any(yi + 1, REV_KW) { if let Some((ep, _)) = eat_rev_ed(scan, yi) { push_leg(out, scan.tok_span(yi, ep), LegCite::Cap { chapter: y_sp, year: Some(y_sp), authority: Authority::Statute }, y_num, "cap_statute_grammar"); continue; } }
         if jm.has(JurMask::NZ) && scan.is_word_any(yi + 1, NO_KW) {
             let p = scan.skip_dot(yi + 2);
+            let date_pre = yi > 0 && (toks[yi - 1].kind == TokKind::Slash || (toks[yi - 1].kind == TokKind::Word && is_month(toks[yi - 1].slice(scan.text))));
             let prose_wrap = yi > 0 && toks[yi - 1].kind == TokKind::Word && !toks[yi - 1].has(tf::STARTS_UPPER)
                 && toks.get(p + 1).is_some_and(|nx| nx.kind == TokKind::Word && !nx.has(tf::STARTS_UPPER) && !nx.has(tf::NEWLINE_BEFORE));
-            let is_bad = prose_wrap || toks.get(p + 1).is_some_and(|nx| nx.kind == TokKind::Word && !nx.has(tf::NEWLINE_BEFORE) && matches!(nx.slice(scan.text), "JR" | "P" | "S" | "SP" | "CA" | "COS" | "SS" | "MCA")) || (yi >= 2 && toks[yi - 1].kind == TokKind::Colon && scan.is_word_ci(yi - 2, "no"));
+            let is_bad = date_pre || prose_wrap || toks.get(p + 1).is_some_and(|nx| nx.kind == TokKind::Word && !nx.has(tf::NEWLINE_BEFORE) && matches!(nx.slice(scan.text), "JR" | "P" | "S" | "SP" | "CA" | "COS" | "SS" | "MCA")) || (yi >= 2 && toks[yi - 1].kind == TokKind::Colon && scan.is_word_ci(yi - 2, "no"));
             if !is_bad && scan.is_num_le(p, 4) && !scan.is_year(p) { push_leg(out, scan.tok_span(yi, p + 1), num_c(toks[p].span(), Some(y_sp), Authority::Statute), y_num, "numbered_statute_grammar"); continue; }
         }
         if yi > 0 && is_leg_noun(scan, yi - 1) { continue; }
@@ -743,7 +773,7 @@ fn parse_cap_anchored_legislation(scan: &DocScan<'_>, options: &Options, jm: Jur
             if let Some((ser_end, _)) = voc.match_surface(scan, ci, sflags::SUBSIDIARY) {
                 let ser_txt = scan.tok_span(ci, ser_end).slice(scan.text);
                 let skip_sub = (matches_ascii_ci(ser_txt.trim_end_matches('.'), &["AR", "A.R"]) && (scan.is_kind(ser_end, TokKind::Dot) || scan.is_word_any(ser_end, NO_KW) || toks.get(ser_end).is_some_and(|t| !t.has(tf::SPACE_BEFORE) && t.kind == TokKind::Number)))
-                    || (ser_txt == "FR" && (prio_root == Some("lk") || (ci > 0 && toks[ci - 1].kind == TokKind::Slash)))
+                    || (matches!(ser_txt.trim_end_matches('.'), "FR" | "F.R") && (prio_root == Some("lk") || (ci > 0 && matches!(toks[ci - 1].kind, TokKind::Slash | TokKind::Dot))))
                     || (ci >= 2 && toks[ci - 1].kind == TokKind::Comma && scan.is_word_any(ci - 2, &["repealed", "revoked", "abrog\u{00e9}", "abroge"]))
                     || (ci >= 1 && scan.is_word_any(ci - 1, &["repealed", "revoked", "abrog\u{00e9}", "abroge"]))
                     || (ser_txt.eq_ignore_ascii_case("TR") && !scan.is_kind(ser_end, TokKind::Slash))
@@ -989,6 +1019,7 @@ fn parse_series_at(scan: &DocScan<'_>, prio_root: Option<&str>, jm: JurMask, ci:
         if toks[p + 1..cl].iter().any(|t| t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), &["supp", "suppl", "supplement"])) { p = scan.skip_comma(cl + 1); }
     } else if scan.is_num_le(p, 2) && scan.is_word_any(p + 1, &["e", "er", "st", "nd", "rd", "th"]) && scan.is_word_any(p + 2, SUPP_KW) { p = scan.skip_comma(scan.skip_dot(p + 3)); }
     if let Some((sec_end, section)) = not_blank(scan, p).then(|| parse_sec_sym_code(scan, p)).flatten() { push_leg(out, scan.tok_span(ci, sec_end), LegCite::Code { volume: None, series: ser_span, section, authority: Authority::Statute }, None, "us_state_code_grammar"); return Some(sec_end); }
+    if toks.get(p).is_some_and(|t| t.has(tf::SPACE_BEFORE)) {
     if let Some((ch_end, ch_span)) = try_double_c_ch(scan, p, CHAP_KW) {
         if let Some((sec_end, section)) = parse_sec_sym_code(scan, scan.skip_comma(ch_end)) { push_leg(out, scan.tok_span(ci, sec_end), LegCite::Code { volume: None, series: scan.tok_span(ci, ch_end), section, authority: Authority::Statute }, None, "us_state_code_grammar"); return Some(sec_end); }
         let (mut end_i, mut schedule, mut auth) = (ch_end, None, Authority::Statute);
@@ -1002,6 +1033,7 @@ fn parse_series_at(scan: &DocScan<'_>, prio_root: Option<&str>, jm: JurMask, ci:
         let (end_i, _) = consume_jur_paren(scan, end_i);
         push_leg(out, scan.tok_span(ci, end_i), cs_c(ser_span, y_span, Some(ch_span), schedule, auth), y_num, "ca_statute_grammar"); return Some(end_i);
     }
+    }
     if y_span.is_some() && !scan.is_word_any(p, CHAP_KW) && {
         let mut buf = [0u8; 8];
         matches!(crate::v2::link::norm::strip_dots_buf(ser_span.slice(scan.text), &mut buf, true), "RSC" | "LRC" | "RSO" | "RSBC" | "RSA" | "RSQ" | "LRQ" | "RSNB" | "RSNS" | "RSM" | "RSS" | "RSNL" | "RSPEI")
@@ -1014,9 +1046,17 @@ fn parse_series_at(scan: &DocScan<'_>, prio_root: Option<&str>, jm: JurMask, ci:
     let (pre_dot_init, has_no, has_blg) = (ci >= 2 && is_tight_dot(scan, ci - 1) && is_upper_range(scan, ci - 2, 1, 1), is_same_line(scan, p) && scan.is_word_any(p, &["no", "nos", "blg"]), is_same_line(scan, p) && scan.is_word_ci(p, "blg"));
     let np = if has_no { scan.skip_dot(p + 1) } else { p };
     if pre_dot_init || !toks.get(np).is_some_and(|t| !t.has(tf::NEWLINE_BEFORE) && t.kind == TokKind::Number && ((has_no && t.len <= 6) || (!has_no && (2..=6).contains(&t.len) && !t.has(tf::IS_YEAR)))) { return None; }
-    let (followed_by_month, is_sa_appeal) = (toks.get(np + 1).is_some_and(|t| t.kind == TokKind::Word && is_month(t.slice(scan.text))), ser_trim == "C.A" && (scan.is_word_ci(np + 1, "of") || (scan.is_kind(np + 1, TokKind::Dash) && scan.is_kind(np + 2, TokKind::Number)) || (has_no && scan.is_word_ci(p, "nos"))));
+    let (followed_by_month, is_ca_docket) = (
+        toks.get(np + 1).is_some_and(|t| t.kind == TokKind::Word && is_month(t.slice(scan.text))),
+        ser_trim == "C.A" && (scan.is_word_ci(np + 1, "of")
+            || (scan.is_kind(np + 1, TokKind::Dash) && scan.is_kind(np + 2, TokKind::Number))
+            || (has_no && scan.is_word_ci(p, "nos"))
+            || toks[np].slice(scan.text).parse::<u32>().is_ok_and(|n| n > 733)
+            || (scan.is_kind(np + 1, TokKind::Comma) && toks.get(np + 2).is_some_and(|t| t.kind == TokKind::Word && is_month(t.slice(scan.text))))
+            || DocScan::has_versus(scan.clause_before(toks[ci].start as usize, 96))),
+    );
     let (end_tok, eff_ys, eff_yn, has_ser) = eat_series_year_tail(scan, np + 1).map_or((np + 1, y_span, y_num, false), |(e, s, n)| (e, Some(s), n, true));
-    if prio_root.is_some_and(|r| r != "ph") || !(has_ph() || has_ser || has_blg) || followed_by_month || is_sa_appeal { return None; }
+    if prio_root.is_some_and(|r| r != "ph") || !(has_ph() || has_ser || has_blg) || followed_by_month || is_ca_docket { return None; }
     push_leg(out, scan.tok_span(ci, end_tok), cs_c(ser_span, eff_ys, Some(toks[np].span()), None, Authority::Statute), eff_yn, "ph_statute_grammar");
     Some(end_tok)
 }
@@ -1053,7 +1093,9 @@ fn parse_leg_noun_at(scan: &DocScan<'_>, jm: JurMask, ci: usize, cw: &str, is_ex
             else if mt.kind == TokKind::LParen { match close_le(scan, mp, 4) { Some(c) => mp = c + 1, None => break } } else { break; }
         }
         if cw.eq_ignore_ascii_case("decision") && saw_court_noun { return None; }
-        if scan.is_word_any(mp, NO_NUM_KW) { p = mp; }
+        if scan.is_word_any(mp, NO_NUM_KW)
+            && !(mp > p + 1 && matches_ascii_ci(toks[mp - 1].slice(scan.text), &["paper", "report", "digest", "bulletin", "gazette", "memorandum"]))
+        { p = mp; }
     }
     if let Some(c) = close_paren_within(scan, p, 6).filter(|_| !scan.is_year(p + 1)) {
         let inner = &scan.text[toks[p + 1].start as usize..toks[c - 1].end()];
@@ -1100,7 +1142,9 @@ fn parse_leg_noun_at(scan: &DocScan<'_>, jm: JurMask, ci: usize, cw: &str, is_ex
     if let Some((yt_idx, end_raw)) = yr_hit { if let Some(e) = parse_title_year_leg(scan, (ci, cw, auth), medial_jur, (yt_idx, end_raw), out) { return Some(e); } }
     if let Some(ext_end) = scan.is_word_any(ci + 1, &["of", "on", "for"]).then(|| extend_of_on_title(scan, ci + 1)).flatten() {
         let mut yp2 = scan.skip_comma(ext_end);
-        if !cw.eq_ignore_ascii_case("award") && scan.is_word_any(yp2, NO_KW) { let np2 = scan.skip_dot(yp2 + 1); if scan.is_num_le(np2, 4) && scan.is_word_ci(np2 + 1, "of") { if let Some((y_sp, y_num)) = scan.tok_year(np2 + 2) { push_leg(out, scan.tok_span(walk_title_back(scan, ci), np2 + 3), num_c(toks[np2].span(), Some(y_sp), auth), y_num, "numbered_statute_grammar"); return Some(np2 + 3); } } }
+        if !cw.eq_ignore_ascii_case("award") && scan.is_word_any(yp2, NO_KW)
+            && !(yp2 > ci + 1 && matches_ascii_ci(toks[yp2 - 1].slice(scan.text), &["paper", "report", "digest", "bulletin", "gazette", "memorandum"]))
+        { let np2 = scan.skip_dot(yp2 + 1); if scan.is_num_le(np2, 4) && scan.is_word_ci(np2 + 1, "of") { if let Some((y_sp, y_num)) = scan.tok_year(np2 + 2) { push_leg(out, scan.tok_span(walk_title_back(scan, ci), np2 + 3), num_c(toks[np2].span(), Some(y_sp), auth), y_num, "numbered_statute_grammar"); return Some(np2 + 3); } } }
         yp2 += usize::from(scan.is_word_any(yp2, &["of", "in"])); yp2 += usize::from(toks.get(yp2).is_some_and(|t| t.kind == TokKind::Word && is_month(t.slice(scan.text))));
         if let Some((y_sp, y_num)) = scan.tok_year(yp2) { let (end_i, jur_paren) = consume_jur_paren(scan, yp2 + 1); push_leg(out, scan.tok_span(walk_title_back(scan, ci), end_i), LegCite::Titled { year: Some(y_sp), jur_paren, authority: auth }, y_num, "title_year_statute_grammar"); return Some(end_i); }
     }
@@ -1180,16 +1224,18 @@ fn is_numbered_leg_secondary_fp(scan: &DocScan<'_>, ts: usize, ci: usize, end_to
             && scan.is_word_any(ep + 2, &["ed", "edn", "edition"])
         { return true; }
     }
-    // 3. Treatise commentary title `<ProperName> on the <Act>` (`Henochsberg on the Companies Act 71 of 2008`).
-    if ts + 2 < ci && scan.is_word_ci(ts + 1, "on") && scan.is_word_ci(ts + 2, "the")
-        && !is_leg_noun(scan, ts)
-        && !matches_ascii_ci(toks[ts].slice(scan.text), &[
-            "act", "law", "code", "convention", "treaty", "directive", "regulation", "charter", "declaration",
-            "covenant", "protocol", "agreement", "rules", "bill", "statute", "ordinance", "decree", "order",
-            "resolution", "report", "committee", "commission", "council", "tax", "duty", "ban", "moratorium",
-            "restrictions", "limitation", "protection", "prohibition", "control", "decision", "opinion",
-        ])
-    { return true; }
+    // 3. Treatise commentary title `<ProperName> [Name] on the <Act>` (`Delport Henochsberg on the Companies Act 71 of 2008`).
+    for k in ts..(ts + 2).min(ci.saturating_sub(2)) {
+        if scan.is_word_ci(k + 1, "on") && scan.is_word_ci(k + 2, "the")
+            && !is_leg_noun(scan, k)
+            && !matches_ascii_ci(toks[k].slice(scan.text), &[
+                "act", "law", "code", "convention", "treaty", "directive", "regulation", "charter", "declaration",
+                "covenant", "protocol", "agreement", "rules", "bill", "statute", "ordinance", "decree", "order",
+                "resolution", "report", "committee", "commission", "council", "tax", "duty", "ban", "moratorium",
+                "restrictions", "limitation", "protection", "prohibition", "control", "decision", "opinion",
+            ])
+        { return true; }
+    }
     // 4. Embedded inside an APA/Harvard bibliography article title (`Author, X. (2023). Title Under Law No. 30 of 2014 ... . Journal (`).
     let sb = toks[ts].start as usize;
     let line_pre = scan.text.get(crate::text::window_start(scan.text, sb, 200)..sb).unwrap_or("");

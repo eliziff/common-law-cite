@@ -709,15 +709,51 @@ fn try_emit_generic_leg_ref(scan: &DocScan<'_>, noun_ti: usize, cur: (usize, u32
     attach_and_maybe_commit(scan, (name_span, style_s), (CiteKind::Ref(RefCite::BareAct), year_num, "bare_act_reference"), (name_end_ti + 1, false), win, a, |has_pin, _| has_pin || allow_no_pin)
 }
 
+fn has_trailing_judicial_title(scan: &DocScan<'_>, end_ti: usize) -> bool {
+    let toks = &scan.tokens;
+    let Some(t0) = toks.get(end_ti).filter(|t| t.kind == TokKind::Word && !t.has(tok_flags::NEWLINE_BEFORE)) else { return false };
+    let w0 = t0.slice(scan.text);
+    // Undotted judicial post-nominals (`Scott CJ`, `Scott CJM`, `Philp JA`, `Steele JJA`, `Morgan LCJ`, `Smith LJ`, `Denning MR`).
+    if t0.has(tok_flags::ALL_UPPER) && matches!(w0, "CJ" | "CJM" | "CJO" | "CJC" | "CJBC" | "CJQ" | "CJS" | "CJA" | "CJNS" | "LCJ" | "JA" | "JJA" | "JJ" | "JSC" | "LJ" | "LJJ" | "MR" | "VC" | "AJ" | "AJA" | "DJ" | "MJ" | "QC" | "KC") {
+        return true;
+    }
+    // Single-letter dotted judicial post-nominals (`Scott C.J.`, `Scott C.J.M.`, `Philp J.A.`, `MacInnes J.`, `Smith L.J.`, `Denning M.R.`).
+    let has_dot = toks.get(end_ti + 1).is_some_and(|d| d.kind == TokKind::Dot && !d.has(tok_flags::SPACE_BEFORE));
+    if !has_dot { return false; }
+    if w0 == "J" || w0 == "JJ" { return true; }
+    if t0.len == 1 && matches!(w0, "C" | "L" | "M" | "V" | "A" | "D" | "Q" | "K") {
+        if let Some(t2) = toks.get(end_ti + 2).filter(|t| t.kind == TokKind::Word && !t.has(tok_flags::NEWLINE_BEFORE)) {
+            let w2 = t2.slice(scan.text);
+            let pair_ok = matches!((w0, w2), ("C", "J") | ("L", "J") | ("L", "C") | ("M", "R") | ("V", "C") | ("A", "J") | ("D", "J") | ("Q", "C") | ("K", "C"));
+            if pair_ok && toks.get(end_ti + 3).is_some_and(|d| d.kind == TokKind::Dot && !d.has(tok_flags::SPACE_BEFORE)) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn try_emit_alias_ref(scan: &DocScan<'_>, pos: (usize, usize, ByteSpan, bool), cur: (usize, u32), entry: AliasEntry, options: &Options, linking: &Linking, a: &mut Arenas<'_>) -> Option<u32> {
     let (toks, (start_ti, end_ti, name_span, is_leg_noun), (tc, last_end)) = (&scan.tokens, pos, cur);
     if left_hyphen_or_slash(scan.text, name_span.start) || in_short_def_paren(scan, start_ti, end_ti, 3, false) { return None; }
+    if entry.kind == AliasKind::CaseName && !toks[start_ti].has(tok_flags::NEWLINE_BEFORE) {
+        if start_ti > 0 {
+            let p_ti = if toks[start_ti - 1].kind == TokKind::Dot && start_ti >= 2 { start_ti - 2 } else { start_ti - 1 };
+            // Never match the respondent inside an unparsed full case (`IHRDA ... v. Cameroon, para. 71`).
+            if toks[p_ti].kind == TokKind::Word && !toks[p_ti].has(tok_flags::NEWLINE_BEFORE) && matches_ascii_ci(toks[p_ti].slice(scan.text), &["v", "vs", "versus"]) { return None; }
+        }
+        if entry.word_count == 1 && has_trailing_judicial_title(scan, end_ti) { return None; }
+    }
     if entry.kind == AliasKind::CaseName && entry.word_count == 1 && start_ti > 0 && !toks[start_ti].has(tok_flags::NEWLINE_BEFORE) {
         let followed_by_v = tok_word_nonl(scan, end_ti, |_, w| matches!(w, "v" | "vs" | "versus" | "c"));
         if !followed_by_v {
             let p_ti = if toks[start_ti - 1].kind == TokKind::Dot && start_ti >= 2 { start_ti - 2 } else { start_ti - 1 };
             if toks[p_ti].kind == TokKind::Word && matches_ascii_ci(toks[p_ti].slice(scan.text), &["lord", "lady", "justice", "judge", "sir", "dame", "prof", "professor", "dr", "mr", "mrs", "ms", "miss", "hon", "j", "jj", "lj", "ljj", "cj", "p", "vc", "lc", "ja", "jja", "scj", "qc", "kc", "adv", "baron", "baroness", "viscount", "earl"]) { return None; }
             if toks[start_ti - 1].kind == TokKind::Amp && start_ti >= 2 && scan.is_cap(start_ti - 2) && !toks[start_ti - 1].has(tok_flags::NEWLINE_BEFORE) { return None; }
+            // Co-authored treatise `<Author> and <Name>` (e.g. `Renton and Brown paragraphs 9-52`), unless `<Author>` is itself a cited alias.
+            if scan.is_word_ci(start_ti - 1, "and") && start_ti >= 2 && scan.is_cap(start_ti - 2) && !toks[start_ti - 1].has(tok_flags::NEWLINE_BEFORE)
+                && !a.rs.may_have_first_hash(fold_word_hash(toks[start_ti - 2].slice(scan.text)))
+            { return None; }
         }
     }
     if entry.authority.is_legislation() && start_ti > 0 && tok_word_nonl(scan, start_ti - 1, |_, pw| has_contrasting_leg_modifier(pw) && !contains_ascii_ci(name_span.slice(scan.text), pw.as_bytes())) { return None; }

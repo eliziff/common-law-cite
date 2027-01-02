@@ -1016,6 +1016,12 @@ fn resolve_ibid(ctx: &Ctx<'_>, ci: usize, ds: &DocState, env: &mut Env<'_, '_, '
                     if let NoteTargetLookup::Target(t) = unique_note_target(ctx, tu, skip_prose, env.meta, env.rs) {
                         return env.rs.target_res(t, "ibid_fn_redirect");
                     }
+                } else {
+                    // Explicit cross-note redirect to an earlier multi-authority footnote (`Ibid, fn 2`) must not fall back to the previous footnote.
+                    let post_t = ctx.win_post(c.span.end as usize, 24).trim_start_matches(['.', ',', ' ', '\t']);
+                    if starts_ascii_ci(post_t, &["fn.", "fn ", "note "]) {
+                        return (None, None, "ibid_fn_ambiguous");
+                    }
                 }
             }
         }
@@ -1253,8 +1259,16 @@ fn resolve_supra_numbered(ctx: &Ctx<'_>, ci: usize, target_num: u32, confirmed_d
         return (None, None, "supra_note_name_mismatch");
     }
     if env.rs.note_non_ref_parts[u] > 1 { return (None, None, "supra_note_multi_part"); }
+    let is_bare_op_cit = starts_ascii_ci(c.span.slice(ctx.text).trim_start(), &["op. cit", "op cit"]);
     match unique_note_target(ctx, u, ctx.opts.resolution_tier != Tier::Safest, env.meta, env.rs) {
-        NoteTargetLookup::Target(NoteTarget::Auth(h)) if ctx.is_prior_ref(&c, &m, ctx.cites[h as usize].span.start, u, env.rs) => env.rs.with_part(h, "note_number"),
+        NoteTargetLookup::Target(NoteTarget::Auth(h)) if ctx.is_prior_ref(&c, &m, ctx.cites[h as usize].span.start, u, env.rs) => {
+            // Bare `op. cit. (note N)` preceded by a semicolon/author list refers to secondary literature, not an unrelated Case in note N.
+            if is_bare_op_cit && env.meta[h as usize].authority == Authority::Case {
+                let pre = ctx.text.get(window_start(ctx.text, c.span.start as usize, 24)..c.span.start as usize).unwrap_or("").trim_end();
+                if pre.ends_with(';') { return (None, None, "op_cit_case_mismatch"); }
+            }
+            env.rs.with_part(h, "note_number")
+        }
         NoteTargetLookup::Target(NoteTarget::Part(pi)) if ctx.is_prior_ref(&c, &m, ctx.parts[pi as usize].span.start, u, env.rs) => (None, Some(pi), "note_number"),
         NoteTargetLookup::UncitedConflict => (None, None, "supra_note_uncited"), _ => (None, None, "supra_note_unresolved"),
     }

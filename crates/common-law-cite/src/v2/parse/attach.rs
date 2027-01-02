@@ -466,7 +466,11 @@ pub(crate) fn attach_one_tail(
                     if let Some(sp) = try_short_delim(scan, p, close, ShortMode::Paren, is_leg, cite).filter(|&sp| !is_subordinate_short_theft(scan.text, cite, sp)) { cite.explicit_short = Some(sp); cur = close + 1; end_byte = close_end; continue; }
                 }
                 let is_xref = has_any(inner, &[b"above", b"below", b"infra", b"supra", b"of this", b"of the present"]);
-                let pin_ok = !is_xref && (matches!(toks[p + 1].kind, K::Section | K::Pilcrow) || starts_ci(inner, &["at ", "p ", "p.", "pp ", "pp.", "preamble"]) || next_pin_label(scan, p + 1, limit_byte, false).is_some());
+                let paren_pin_lbl = next_pin_label(scan, p + 1, limit_byte, false);
+                let pin_ok = !is_xref && (matches!(toks[p + 1].kind, K::Section | K::Pilcrow)
+                    || (!is_leg && starts_ci(inner, &["at ", "p ", "p.", "pp ", "pp."]))
+                    || inner.eq_ignore_ascii_case("preamble")
+                    || paren_pin_lbl.is_some_and(|(pk, _)| !(is_leg && matches!(pk, PK::Paragraph | PK::Page))));
                 if pins_arena.len() == pins_start as usize && pin_ok {
                     if inner.eq_ignore_ascii_case("preamble") { pins_arena.push(ParsedPin { kind: PK::Section, span: inner_span, first: inner_span, last: None }); pin_cite_span = Some(inner_span); cur = close + 1; end_byte = close_end; continue; }
                     if let Some((_, _, phr)) = try_consume_pinpoint_group(scan, p + 1, toks[close].start as usize, PinGroupOpts { is_leg, ..PinGroupOpts::PLAIN }, pins_arena) { pin_cite_span = Some(phr); cur = close + 1; end_byte = close_end; continue; }
@@ -718,7 +722,12 @@ pub(crate) fn match_tail_pin_label(scan: &DocScan<'_>, i: usize, w: &str) -> Opt
         if toks.get(i + 1).is_some_and(|x| x.kind == K::Number && !x.has(F::IS_YEAR)) { (PK::Paragraph, true) } else { return None; }
     } else { classify_pin_label_fast(w)? };
     let (mut next, has_dot) = (i + 1, is_tight_dot(scan, i + 1));
-    if has_dot { if is_full { return None; } next += 1; }
+    if has_dot {
+        if is_full { return None; }
+        // Never treat judicial title `C.J.` / `C.J.M.` as `Chapter J`.
+        if w == "C" && toks.get(i + 2).is_some_and(|x| !x.has(F::SPACE_BEFORE) && x.slice(scan.text) == "J") && is_tight_dot(scan, i + 3) { return None; }
+        next += 1;
+    }
     else if (w == "PP" && scan.is_word_any(next, &["v", "vs"])) || (pk == PK::Order && scan.is_year(next)) { return None; }
     if w.len() == 1 && !has_dot {
         if w == "R" && !toks.get(next).is_some_and(|x| x.has(F::SPACE_BEFORE) && x.kind == K::Number) { return None; }

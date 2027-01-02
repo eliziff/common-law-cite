@@ -1421,4 +1421,69 @@ mod tests {
         assert_ne!(ca.cluster_id, hl.cluster_id, "distinct CA and HL decisions falsely merged");
         assert_eq!(rf.antecedent, Some(ca.id), "at p. 885 should resolve to 37 T.L.R. 884 (CA), not 38 T.L.R. 781 (HL)");
     }
+
+    #[test]
+    fn universal_detcore_and_pass1_resolution_guards() {
+        let mut scratch = Scratch::new();
+        let safest = Options { detection_tier: Tier::Safest, resolution_tier: Tier::Safest, ..Options::default() };
+
+        // 1. Treaties, journals, short-code/docket/footnote collisions, and commentary titles must not emit CoreCL Case/Statute FPs.
+        let det_doc = "Geneva Convention on the Territorial Sea, 516 U.N.T.S. 205; (1958) A.J.I.L. 834; (1958) 52 A.J.I.L. 842. \
+            European Convention on Human Rights, 213 UNTS 221(1950). See Rio Declaration, 31 ILM 874 (1992). \
+            Reported in (1981) 55 A.L.J. 175. See DJ Solove ‘Conceptualising privacy’ (2002) 90 CLR 1088. \
+            See Howard Kislowicz, “Loyola High School v Attorney General of Quebec: On Non-Triviality” (2015) 71:13 SCLR 331. \
+            See J. Irvine, “Annotation to Sevidal v. Chopra” (1987), 41 C.C.L.T. 181. \
+            See Appellate courts parts 1, 2 and 3 2015 SLT (news) 125, 130. \
+            See UN ICCPR 1966, ECHR 1953, AMCHR 1969. \
+            47 SO 34 – Public Bills.\n\n29 O 20 r 5(2) read with r 5(5).\n\n4 D 3.10\n\n(vol 10 P 355)\n\n\
+            Section 135 Will 244. C.B.R. 1881. R.A.C. 868. [2009] C 286 E/07. \
+            58th Parliament, Alert Digest, No 9 of 2018. Gazette No. 9 of 2024. \
+            Media Right Monitor, November 2000 No 5(11). NZ Gazette 27/1/1972 No.6 Page 159. \
+            (Fredman, 2008, ch. 1; Nussbaum, 1999, ch. 2). Agenda 21 en son chapitre 11. \
+            Re Boulekone (90 of 1986). Masangano v Attorney General ((15 of 2007)) [2009] MWHC 31. \
+            (Delport Henochsberg on the Companies Act 71 of 2008 Service issue 34 (2024)). \
+            Government's Proposals on Uniform Law of Marriage, Government Paper No. 1 of 1969. \
+            Cabinet Paper (12 November 2013) CAB 100/2002/1 at [18].";
+        let v_det = extract_into(det_doc, &safest, &mut scratch);
+        let core_fps: Vec<&str> = v_det.cites().iter()
+            .filter(|c| (c.authority == Authority::Case || c.authority.is_legislation())
+                && matches!(c.format, Some(Format::Neutral | Format::Reporter | Format::CanLii | Format::StatuteVolume | Format::RegulationSeries | Format::Code)))
+            .map(|c| c.full_span.slice(det_doc))
+            .filter(|s| !s.contains("[2009] MWHC 31"))
+            .collect();
+        assert!(core_fps.is_empty(), "expected zero DetCore FPs, got: {core_fps:?}");
+
+        // 2. Sri Lanka SC.FR. dockets & Philippine C.A. court dockets / Off. Gaz.
+        let lk_doc = "Respondents in SC.FR. No. 925/2009 and S.C F.R. 206/2008, SC Minutes.";
+        let v_lk = extract_into(lk_doc, &Options { jurisdiction_priority: vec!["lk".into()], ..safest.clone() }, &mut scratch);
+        assert!(!v_lk.cites().iter().any(|c| c.format == Some(Format::RegulationSeries)), "LK FR docket parsed as RegulationSeries");
+        let ph_doc = "People v. Garcia, C.A. No. 8156, Sept. 29, 1941. (Administrative Order No. 19, 22 Off. Gaz., 821.)";
+        let v_ph = extract_into(ph_doc, &Options { jurisdiction_priority: vec!["ph".into()], ..safest.clone() }, &mut scratch);
+        assert!(!v_ph.cites().iter().any(|c| c.span.slice(ph_doc).contains("C.A. No. 8156")), "PH C.A. docket parsed as statute");
+        assert!(!v_ph.cites().iter().any(|c| c.format == Some(Format::Reporter) && c.span.slice(ph_doc).contains("Off. Gaz.")), "PH Off. Gaz. parsed as US Patent Case");
+
+        // 3. Pass-1 resolution guards: judicial post-nominals, preceded-by-v, co-authored treatise,
+        //    statute parenthetical `(para N)`, `Ibid, fn N` redirect, and `(Cap. N, Declaration K)` separation.
+        let p1_doc = "The Court (Scott C.J.M., Philp J.A. and Twaddle J.A.) heard the appeal. \
+            See Renton and Brown paragraphs 9-52 and 9-53 on procedure. \
+            The Labour Relations Act 66 of 1995 (the LRA) applied; workers satisfied the requirements of the LRA (para 15). \
+            See Brown v HMA 1992 SCCR 59. See Association of Victims v Cameroon (2009) AHRLR 47. \
+            See Declaration under Sect. 5 (Cap. 264, Declaration 1) (24 September 1993) and \
+            Reciprocal Enforcement of Commonwealth Judgments Act Cap. 264 (RECJA). Awards enforced under RECJA.\n\n\
+            2 Case A [2009] CCJ 4 (OJ); Case B [2009] CCJ 1 (OJ).\n\n\
+            3 [2013] CCJ 3 (OJ).\n\n\
+            4 Ibid, fn 2.\n\n\
+            10 IHRDA on behalf of TFA v. Cameroon, para. 71.\n\n\
+            11 Scott v. St. Boniface General Hospital (2002), 165 Man. R. (2d) 181.";
+        let v_p1 = extract_into(p1_doc, &safest, &mut scratch);
+        assert!(!v_p1.cites().iter().any(|c| c.full_span.slice(p1_doc).contains("Scott C.J")), "Scott C.J.M. matched as CaseName");
+        assert!(!v_p1.cites().iter().any(|c| c.full_span.slice(p1_doc).contains("Brown paragraphs")), "Renton and Brown matched as CaseName");
+        assert!(!v_p1.cites().iter().any(|c| c.full_span.slice(p1_doc).contains("Cameroon, para.")), "v. Cameroon matched as CaseName");
+        assert!(!v_p1.cites().iter().any(|c| c.full_span.slice(p1_doc).contains("LRA (para 15)")), "LRA swallowed parenthetical case para");
+        let ibid4 = v_p1.cites().iter().find(|c| c.full_span.slice(p1_doc).contains("Ibid, fn 2")).expect("Ibid, fn 2");
+        assert_eq!(ibid4.antecedent, None, "ambiguous `Ibid, fn 2` must not fall back to fn 3");
+        let cap_decl = v_p1.cites().iter().find(|c| c.span.slice(p1_doc).contains("Declaration 1")).expect("Cap 264 Decl 1");
+        let cap_act = v_p1.cites().iter().find(|c| c.full_span.slice(p1_doc).contains("RECJA")).expect("RECJA Act");
+        assert_ne!(cap_decl.cluster_id, cap_act.cluster_id, "subsidiary Cap. 264 Declaration merged with parent Act");
+    }
 }
