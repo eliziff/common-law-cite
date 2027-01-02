@@ -839,9 +839,9 @@ mod avx2 {
         _mm_add_ps(_mm256_castps256_ps128(s0123), _mm256_extractf128_ps(s0123, 1))
     }
 
-    /// Normalize 6 YMM lanes (dim 48), load `wp`/`bp` on demand, emit sequentially so `silu_ps_avx2` never spills.
+    /// Normalize 6 YMM lanes (dim 48), load `wp`/`bp` on demand, emit 2x-interleaved SiLU pairs.
     macro_rules! ln48_store {
-        ($c0:expr, $c1:expr, $c2:expr, $c3:expr, $c4:expr, $c5:expr, $wp:expr, $bp:expr, $silu:expr, $res:expr, $out:expr) => {{
+        ($c0:expr, $c1:expr, $c2:expr, $c3:expr, $c4:expr, $c5:expr, $wp:expr, $bp:expr, $silu:expr, $out:expr) => {{
             const INV48: f32 = 1.0 / 48.0;
             let s = _mm256_add_ps(_mm256_add_ps(_mm256_add_ps($c0, $c1), _mm256_add_ps($c2, $c3)), _mm256_add_ps($c4, $c5));
             let vm = _mm256_set1_ps(hsum_ps_avx2(s) * INV48);
@@ -862,18 +862,15 @@ mod avx2 {
                 }; }
                 norm!(d0, 0); norm!(d1, 8); norm!(d2, 16); norm!(d3, 24); norm!(d4, 32); norm!(d5, 40);
                 for off in [0usize, 16, 32] {
-                    let mut a = silu_ps_avx2(_mm256_load_ps(tp.add(off)));
-                    let mut b = silu_ps_avx2(_mm256_load_ps(tp.add(off + 8)));
-                    if let Some(rr) = $res { let rr: *const f32 = rr; a = _mm256_add_ps(a, _mm256_loadu_ps(rr.add(off))); b = _mm256_add_ps(b, _mm256_loadu_ps(rr.add(off + 8))); }
+                    let a = silu_ps_avx2(_mm256_load_ps(tp.add(off)));
+                    let b = silu_ps_avx2(_mm256_load_ps(tp.add(off + 8)));
                     _mm256_storeu_ps(out_p.add(off), a);
                     _mm256_storeu_ps(out_p.add(off + 8), b);
                 }
             } else {
-                macro_rules! emit { ($d:expr, $off:expr) => {{
-                    let mut o = _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off)));
-                    if let Some(rr) = $res { let rr: *const f32 = rr; o = _mm256_add_ps(o, _mm256_loadu_ps(rr.add($off))); }
-                    _mm256_storeu_ps(out_p.add($off), o);
-                }}; }
+                macro_rules! emit { ($d:expr, $off:expr) => {
+                    _mm256_storeu_ps(out_p.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off))));
+                }; }
                 emit!(d0, 0); emit!(d1, 8); emit!(d2, 16); emit!(d3, 24); emit!(d4, 32); emit!(d5, 40);
             }
         }};
@@ -1048,7 +1045,7 @@ mod avx2 {
                 ln48_store!(
                     _mm256_load_ps(yr), _mm256_load_ps(yr.add(8)), _mm256_load_ps(yr.add(16)),
                     _mm256_load_ps(yr.add(24)), _mm256_load_ps(yr.add(32)), _mm256_load_ps(yr.add(40)),
-                    wp, lbp, false, None::<*const f32>, yr
+                    wp, lbp, false, yr
                 );
             }
             let (hr, or) = (hp_all.add(base_t * D_MODEL), op_all.add(base_t * D_MODEL));
@@ -1097,7 +1094,7 @@ mod avx2 {
                 ln48_store!(
                     _mm256_loadu_ps(hr), _mm256_loadu_ps(hr.add(8)), _mm256_loadu_ps(hr.add(16)),
                     _mm256_loadu_ps(hr.add(24)), _mm256_loadu_ps(hr.add(32)), _mm256_loadu_ps(hr.add(40)),
-                    wp, lbp, false, None::<*const f32>, x_ptr.add(r * D_MODEL)
+                    wp, lbp, false, x_ptr.add(r * D_MODEL)
                 );
             }
             let full6 = (rem / 6) * 6;
@@ -1174,7 +1171,7 @@ mod avx2 {
                     c4 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(32)), c4);
                     c5 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(40)), c5);
                 }
-                ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
+                ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, true, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
                 for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
                 *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
@@ -1262,7 +1259,7 @@ mod avx2 {
             ln48_store!(
                 _mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)),
                 _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)), _mm256_loadu_ps(xr.add(40)),
-                wp, bp, apply_silu, None::<*const f32>, yp.add(off)
+                wp, bp, apply_silu, yp.add(off)
             );
         }
     }
@@ -2598,10 +2595,7 @@ pub fn apply_predictions_to_scratch(
                 pin_cite_span: None, parens_start: scratch.parsed.parens.len() as u32, parens_len: 0,
                 explicit_short: None, url_span: None, diagnostic_reason: reason,
             });
-            let mut m = CiteMeta::default();
-            m.authority = cand.authority;
-            m.form = Form::Reference;
-            scratch.meta.push(m);
+            scratch.meta.push(CiteMeta { authority: cand.authority, form: Form::Reference, ..CiteMeta::default() });
             scratch.raw_to_out.push(new_out);
             scratch.tmp_pin_ranges.push((scratch.norm_pins.len() as u32, 0));
             scratch.resolve_scratch.results.push(ResolutionSlot { antecedent: ant_raw, source_part: sp, target_part: sp, reason });
