@@ -1779,6 +1779,73 @@ mod avx2 {
             super::pool_k_gt16_scalar(sr, h_cur, xc_sel_pad, g_opt, cs, ce, p_rank, &mut gate_in[i * 128 + 48..i * 128 + 116]);
         }
     }
+
+    /// Vectorized step-7 prediction calibration (`3 <= k <= 16` uses `exp2_ps_avx2` instead of scalar `.exp()`).
+    #[target_feature(enable = "avx2,fma")]
+    pub(super) unsafe fn calibrate_preds_avx2(
+        doc: &super::ResidualDoc,
+        weights: &super::CiteResWeights,
+        order: &[u32],
+        slot_ranges: &[(usize, usize)],
+        sr: &[f32],
+        z_g: &[f32],
+        preds: &mut [super::SlotPrediction],
+    ) {
+        let sr_p = sr.as_ptr();
+        for i in 0..order.len() {
+            let oi = order[i] as usize;
+            let s = &doc.slots[oi];
+            let (cs, ce) = slot_ranges[i];
+            let k = ce - cs;
+            let knd = (s.kind as usize).min(2);
+            let fb = (s.form_bucket as usize).min(8);
+            let inv_t = weights.temp_k[knd];
+            let zg = z_g[i];
+            let (best_j, p1, margin) = if k == 1 {
+                (0u16, 1.0f32, 1.0f32)
+            } else if k == 2 {
+                let p0 = super::sigmoid((*sr_p.add(cs) - *sr_p.add(cs + 1)) * inv_t);
+                let p1v = 1.0 - p0;
+                if p0 >= p1v { (0u16, p0, p0 - p1v) } else { (1u16, p1v, p1v - p0) }
+            } else if k <= 16 {
+                let (mut mx1, mut mx2, mut best_idx) = (f32::NEG_INFINITY, f32::NEG_INFINITY, 0usize);
+                for j in 0..k {
+                    let v = *sr_p.add(cs + j);
+                    if v > mx1 { mx2 = mx1; mx1 = v; best_idx = j; } else if v > mx2 { mx2 = v; }
+                }
+                let vmx = _mm256_set1_ps(mx1);
+                let vsc = _mm256_set1_ps(inv_t * LOG2E);
+                let denom = if k <= 8 {
+                    let mut tmp = [mx1; 8];
+                    for j in 0..k { tmp[j] = *sr_p.add(cs + j); }
+                    let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[k].as_ptr() as *const __m256i));
+                    let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx), vsc)), mask);
+                    hsum_ps_avx2(e)
+                } else {
+                    let e0 = exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx), vsc));
+                    let rem = k - 8;
+                    let e1 = if rem == 8 {
+                        exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx), vsc))
+                    } else {
+                        let mut tmp = [mx1; 8];
+                        for j in 0..rem { tmp[j] = *sr_p.add(cs + 8 + j); }
+                        let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
+                        _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx), vsc)), mask)
+                    };
+                    hsum_ps_avx2(_mm256_add_ps(e0, e1))
+                };
+                let p1 = denom.recip();
+                (best_idx as u16, p1, p1 - ((mx2 - mx1) * inv_t).exp() * p1)
+            } else {
+                super::calibrate_slot_scalar(&sr[cs..ce], inv_t)
+            };
+            let p_best = if knd == 2 { p1 } else {
+                let [a, b] = weights.gate_kf[knd][fb];
+                super::sigmoid(a * zg + b) * p1
+            };
+            preds[oi] = super::SlotPrediction { slot_id: s.slot_id, best_cand: Some(best_j), p_best, margin, z_gate: zg };
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1807,6 +1874,54 @@ fn run_linear_k48_nobias<const OUT_DIM: usize, const ACC: bool>(avx: bool, x: &[
 #[inline]
 fn run_layernorm(avx: bool, x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
     dispatch_avx!(avx, avx2::layernorm_avx2(x, rows, ln, y, apply_silu), layernorm_scalar(x, rows, ln, y, apply_silu, None));
+}
+
+#[inline]
+fn calibrate_slot_scalar(scores: &[f32], inv_t: f32) -> (u16, f32, f32) {
+    let k = scores.len();
+    if k == 1 { return (0u16, 1.0f32, 1.0f32); }
+    if k == 2 {
+        let p0 = sigmoid((scores[0] - scores[1]) * inv_t);
+        let p1v = 1.0 - p0;
+        return if p0 >= p1v { (0u16, p0, p0 - p1v) } else { (1u16, p1v, p1v - p0) };
+    }
+    let (mut mx1, mut mx2, mut best_idx) = (f32::NEG_INFINITY, f32::NEG_INFINITY, 0usize);
+    for (j, &v) in scores.iter().enumerate() {
+        if v > mx1 { mx2 = mx1; mx1 = v; best_idx = j; } else if v > mx2 { mx2 = v; }
+    }
+    let mut denom = 0.0f32;
+    for &v in scores { denom += ((v - mx1) * inv_t).exp(); }
+    let p1 = denom.recip();
+    (best_idx as u16, p1, p1 - ((mx2 - mx1) * inv_t).exp() * p1)
+}
+
+fn run_calibrate_preds(
+    avx: bool,
+    doc: &ResidualDoc,
+    weights: &CiteResWeights,
+    order: &[u32],
+    slot_ranges: &[(usize, usize)],
+    sr: &[f32],
+    z_g: &[f32],
+    preds: &mut [SlotPrediction],
+) {
+    dispatch_avx!(
+        avx,
+        avx2::calibrate_preds_avx2(doc, weights, order, slot_ranges, sr, z_g, preds),
+        for i in 0..order.len() {
+            let oi = order[i] as usize;
+            let s = &doc.slots[oi];
+            let (cs, ce) = slot_ranges[i];
+            let knd = (s.kind as usize).min(2);
+            let fb = (s.form_bucket as usize).min(8);
+            let (best_j, p1, margin) = calibrate_slot_scalar(&sr[cs..ce], weights.temp_k[knd]);
+            let p_best = if knd == 2 { p1 } else {
+                let [a, b] = weights.gate_kf[knd][fb];
+                sigmoid(a * z_g[i] + b) * p1
+            };
+            preds[oi] = SlotPrediction { slot_id: s.slot_id, best_cand: Some(best_j), p_best, margin, z_gate: z_g[i] };
+        }
+    );
 }
 
 #[inline]
@@ -2568,37 +2683,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             if s.cands.is_empty() { scratch.preds[oi] = SlotPrediction { slot_id: s.slot_id, ..Default::default() }; }
         }
     }
-    for i in 0..n {
-        let oi = scratch.order[i] as usize;
-        let s = &doc.slots[oi];
-        let (cs, ce) = scratch.slot_ranges[i];
-        let k = ce - cs;
-        let knd = (s.kind as usize).min(2);
-        let fb = (s.form_bucket as usize).min(8);
-        let inv_t = weights.temp_k[knd];
-        let (best_j, p1, margin) = if k == 1 {
-            (0u16, 1.0f32, 1.0f32)
-        } else if k == 2 {
-            let p0 = sigmoid((scratch.sr[cs] - scratch.sr[cs + 1]) * inv_t);
-            let p1v = 1.0 - p0;
-            if p0 >= p1v { (0u16, p0, p0 - p1v) } else { (1u16, p1v, p1v - p0) }
-        } else {
-            let (mut mx1, mut mx2, mut best_idx) = (f32::NEG_INFINITY, f32::NEG_INFINITY, 0usize);
-            for j in 0..k {
-                let v = scratch.sr[cs + j];
-                if v > mx1 { mx2 = mx1; mx1 = v; best_idx = j; } else if v > mx2 { mx2 = v; }
-            }
-            let mut denom = 0.0f32;
-            for c in cs..ce { denom += ((scratch.sr[c] - mx1) * inv_t).exp(); }
-            let p1 = denom.recip();
-            (best_idx as u16, p1, p1 - ((mx2 - mx1) * inv_t).exp() * p1)
-        };
-        let p_best = if knd == 2 { p1 } else {
-            let [a, b] = weights.gate_kf[knd][fb];
-            sigmoid(a * scratch.z_g[i] + b) * p1
-        };
-        scratch.preds[oi] = SlotPrediction { slot_id: s.slot_id, best_cand: Some(best_j), p_best, margin, z_gate: scratch.z_g[i] };
-    }
+    run_calibrate_preds(avx, doc, weights, &scratch.order, &scratch.slot_ranges, &scratch.sr, &scratch.z_g, &mut scratch.preds);
 
     &scratch.preds
 }
