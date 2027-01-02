@@ -448,7 +448,6 @@ pub struct ResKernelScratch {
     s1: Vec<f32>,
     sr: Vec<f32>,
     p_rank: Vec<f32>,
-    p_joint: Vec<f32>,
     p_g: Vec<f32>,
     z_g: Vec<f32>,
     gate_in: Vec<f32>,
@@ -952,12 +951,13 @@ mod avx2 {
                 gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1,2,3,4,5]);
                 r += 6;
             }
-            while r + 2 <= $rem {
-                gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1]);
-                r += 2;
-            }
-            if r < $rem {
-                gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0]);
+            match $rem - r {
+                0 => {}
+                1 => gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0]),
+                2 => gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1]),
+                3 => gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1,2]),
+                4 => gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1,2,3]),
+                _ => gemm_tile16!($x_ptr.add(r * $kd), $y_ptr.add(r * $od), $kd, $od, $o, $panel, $b0, $b1, $hb, $acc, [0,1,2,3,4]),
             }
         }};
     }
@@ -992,25 +992,8 @@ mod avx2 {
         debug_assert_eq!(w.out_dim, OUT_DIM);
         debug_assert!(w.bias.is_none());
         let zero = _mm256_setzero_ps();
-        let (x_ptr, y_ptr, w_base) = (x.as_ptr(), y.as_mut_ptr(), w.w_packed.as_ptr());
         let full6 = (rows / 6) * 6;
-        for p in 0..(OUT_DIM / 16) {
-            let o = p * 16;
-            let panel = w_base.add(p * D_MODEL * 16);
-            let mut r = 0usize;
-            while r < full6 {
-                gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3,4,5]);
-                r += 6;
-            }
-            match rows - r {
-                0 => {}
-                1 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0]),
-                2 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1]),
-                3 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2]),
-                4 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3]),
-                _ => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3,4]),
-            }
-        }
+        gemm_chunk_panels!(x.as_ptr(), y.as_mut_ptr(), rows, full6, D_MODEL, OUT_DIM, OUT_DIM / 16, w.w_packed.as_ptr(), zero, false, ACC);
     }
 
     #[inline]
@@ -1898,9 +1881,8 @@ fn run_set_attn_block<const PROFILED: bool>(
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
     {
-        let mut ln_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
+        let mut io_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
         let mut qkv_buf = AlignedUninit::<{ QKV_CAP * 3 * D_MODEL }>::uninit();
-        let mut attn_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
 
         // 1. `k == 1` partition: chunked L1D-resident `ln1 -> w_ov` (zero attention!)
         if m1_end > 0 {
@@ -1909,7 +1891,7 @@ fn run_set_attn_block<const PROFILED: bool>(
             while base < m1_end {
                 let rem = (m1_end - base).min(QKV_CAP);
                 let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
-                let ln_s = unsafe { ln_buf.as_mut_slice(rem * D_MODEL) };
+                let ln_s = unsafe { io_buf.as_mut_slice(rem * D_MODEL) };
                 run_layernorm(avx, hs, rem, &blk.ln1, ln_s, false);
                 run_linear_k48_nobias::<48, true>(avx, ln_s, rem, &blk.w_ov, hs);
                 base += rem;
@@ -1917,42 +1899,35 @@ fn run_set_attn_block<const PROFILED: bool>(
             if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
         }
 
-        // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP` keep `ln1`, `qkv`, and `attn_out` hot in L1/L2!
+        // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP`; reuse `io_buf` for `ln1` and `attn_out` (48 KiB total!).
         let mut si = m1_end;
         let ns = slot_ranges.len();
-        let (mut ln_cold, mut qkv_cold, mut attn_cold) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut io_cold, mut qkv_cold) = (Vec::new(), Vec::new());
         while si < ns {
             let cs0 = slot_ranges[si].0;
             let mut sj = si + 1;
             while sj < ns && slot_ranges[sj].1 - cs0 <= QKV_CAP { sj += 1; }
             let rows = slot_ranges[sj - 1].1 - cs0;
             let hs = &mut h[cs0 * D_MODEL..(cs0 + rows) * D_MODEL];
-            let (ln_s, qkv_s, attn_s) = if rows <= QKV_CAP {
-                unsafe {
-                    (
-                        ln_buf.as_mut_slice(rows * D_MODEL),
-                        qkv_buf.as_mut_slice(rows * 3 * D_MODEL),
-                        attn_buf.as_mut_slice(rows * D_MODEL),
-                    )
-                }
+            let (io_s, qkv_s) = if rows <= QKV_CAP {
+                unsafe { (io_buf.as_mut_slice(rows * D_MODEL), qkv_buf.as_mut_slice(rows * 3 * D_MODEL)) }
             } else {
-                ln_cold.resize(rows * D_MODEL, 0.0);
+                io_cold.resize(rows * D_MODEL, 0.0);
                 qkv_cold.resize(rows * 3 * D_MODEL, 0.0);
-                attn_cold.resize(rows * D_MODEL, 0.0);
-                (&mut ln_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL], &mut attn_cold[..rows * D_MODEL])
+                (&mut io_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL])
             };
 
             let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_layernorm(avx, hs, rows, &blk.ln1, ln_s, false);
-            run_linear_k48_nobias::<144, false>(avx, ln_s, rows, &blk.qkv, qkv_s);
+            run_layernorm(avx, hs, rows, &blk.ln1, io_s, false);
+            run_linear_k48_nobias::<144, false>(avx, io_s, rows, &blk.qkv, qkv_s);
             if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 
             let t1 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, attn_s);
+            run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, io_s);
             if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
 
             let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_linear_k48_nobias::<48, true>(avx, attn_s, rows, &blk.proj, hs);
+            run_linear_k48_nobias::<48, true>(avx, io_s, rows, &blk.proj, hs);
             if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 
             si = sj;
@@ -2086,7 +2061,6 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
         for (j, cand) in slot.cands.iter().enumerate() {
             let c = cs + j;
             let pj = pg * scratch.p_rank[c];
-            scratch.p_joint[c] = pj;
             let aid = cand.auth_id as usize;
             if aid < n_auths { scratch.doc_tot[aid] += pj; }
             let gi = scratch.g_idx[c];
@@ -2099,6 +2073,15 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
         }
     }
 
+    #[inline(always)]
+    fn loo(tab: &[f32], idx: u32, pj: f32) -> f32 {
+        if idx != 0 { (tab[idx as usize] - pj).max(0.0) } else { 0.0 }
+    }
+    #[inline(always)]
+    fn get_opt(tab: &[f32], idx: u32) -> f32 {
+        if idx != 0 { tab[idx as usize] } else { 0.0 }
+    }
+
     for i in 0..n {
         let slot = &doc.slots[scratch.order[i] as usize];
         let (cs, _) = scratch.slot_ranges[i];
@@ -2106,31 +2089,23 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
         let p_tot_val = scratch.para_slot_tot[scratch.para_dense[i] as usize];
         for (j, cand) in slot.cands.iter().enumerate() {
             let c = cs + j;
-            let pj = scratch.p_joint[c];
+            let pj = pg * scratch.p_rank[c];
             let gi = scratch.g_idx[c];
             let aid = cand.auth_id as usize;
-            let g_sent = if gi[0] != 0 { (scratch.t_sent[gi[0] as usize] - pj).max(0.0) } else { 0.0 };
-            let g_para = if gi[1] != 0 { (scratch.t_para[gi[1] as usize] - pj).max(0.0) } else { 0.0 };
-            let g_prevp = if gi[2] != 0 { scratch.t_para[gi[2] as usize] } else { 0.0 };
-            let g_note = if gi[3] != 0 { (scratch.t_note[gi[3] as usize] - pj).max(0.0) } else { 0.0 };
-            let g_pnote = if gi[4] != 0 { scratch.t_note[gi[4] as usize] } else { 0.0 };
-            let g_quote = if gi[5] != 0 { (scratch.t_quote[gi[5] as usize] - pj).max(0.0) } else { 0.0 };
-            let g_term = if gi[6] != 0 { (scratch.t_term[gi[6] as usize] - pj).max(0.0) } else { 0.0 };
-            let g_run = if gi[7] != 0 { (scratch.t_run[gi[7] as usize] - pj).max(0.0) } else { 0.0 };
+            let g_para = loo(&scratch.t_para, gi[1], pj);
             let g_doc = if aid < n_auths { (scratch.doc_tot[aid] - pj).max(0.0) } else { 0.0 };
-            let para_other = (p_tot_val - pg - g_para).max(0.0);
 
             let out = &mut scratch.g_in[c * 10..c * 10 + 10];
-            out[0] = g_sent;
+            out[0] = loo(&scratch.t_sent, gi[0], pj);
             out[1] = g_para;
-            out[2] = g_prevp;
-            out[3] = g_note;
-            out[4] = g_pnote;
-            out[5] = g_quote;
-            out[6] = g_term;
-            out[7] = g_run;
+            out[2] = get_opt(&scratch.t_para, gi[2]);
+            out[3] = loo(&scratch.t_note, gi[3], pj);
+            out[4] = get_opt(&scratch.t_note, gi[4]);
+            out[5] = loo(&scratch.t_quote, gi[5], pj);
+            out[6] = loo(&scratch.t_term, gi[6], pj);
+            out[7] = loo(&scratch.t_run, gi[7], pj);
             out[8] = g_doc;
-            out[9] = para_other;
+            out[9] = (p_tot_val - pg - g_para).max(0.0);
         }
     }
     run_ln1p_g_in_inplace(avx, &mut scratch.g_in[..m * 10]);
@@ -2374,7 +2349,6 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.s1.resize(m, 0.0);
     scratch.sr.resize(m, 0.0);
     scratch.p_rank.resize(m, 0.0);
-    scratch.p_joint.resize(m, 0.0);
     scratch.p_g.resize(n, 0.0);
     scratch.z_g.resize(n, 0.0);
     scratch.gate_in.resize(n * 128, 0.0);
