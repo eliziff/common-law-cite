@@ -729,17 +729,17 @@ mod avx2 {
         let n = buf.len();
         debug_assert!(n % 10 == 0);
         let p = buf.as_mut_ptr();
-        let s1 = _mm256_setr_ps(0.25, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
-        let s2 = _mm256_setr_ps(1.0, 1.0, 0.25, 1.0, 1.0, 1.0, 1.0, 1.0);
-        let s3 = _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 0.25, 1.0, 1.0, 1.0);
-        let s4 = _mm256_setr_ps(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.25, 1.0);
         let mut i = 0usize;
         while i + 40 <= n {
             _mm256_storeu_ps(p.add(i), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i))));
-            _mm256_storeu_ps(p.add(i + 8), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 8))), s1));
-            _mm256_storeu_ps(p.add(i + 16), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 16))), s2));
-            _mm256_storeu_ps(p.add(i + 24), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 24))), s3));
-            _mm256_storeu_ps(p.add(i + 32), _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 32))), s4));
+            _mm256_storeu_ps(p.add(i + 8), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 8))));
+            _mm256_storeu_ps(p.add(i + 16), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 16))));
+            _mm256_storeu_ps(p.add(i + 24), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 24))));
+            _mm256_storeu_ps(p.add(i + 32), ln1p_ps_avx2(_mm256_loadu_ps(p.add(i + 32))));
+            *p.add(i + 8) *= 0.25;
+            *p.add(i + 18) *= 0.25;
+            *p.add(i + 28) *= 0.25;
+            *p.add(i + 38) *= 0.25;
             i += 40;
         }
         while i < n {
@@ -747,9 +747,10 @@ mod avx2 {
             let rem = (n - i).min(10);
             for j in 0..rem { tmp[j] = *p.add(i + j); }
             let v0 = ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr()));
-            let v1 = _mm256_mul_ps(ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr().add(8))), s1);
+            let v1 = ln1p_ps_avx2(_mm256_loadu_ps(tmp.as_ptr().add(8)));
             _mm256_storeu_ps(tmp.as_mut_ptr(), v0);
             _mm256_storeu_ps(tmp.as_mut_ptr().add(8), v1);
+            tmp[8] *= 0.25;
             for j in 0..rem { *p.add(i + j) = tmp[j]; }
             i += rem;
         }
@@ -1121,8 +1122,9 @@ mod avx2 {
         mut rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
     ) {
         const MID: usize = 2 * D_MODEL;
+        const HALF_MID: usize = D_MODEL;
         let mut x_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
-        let mut m_buf = AlignedUninit::<{ FFN_CHUNK * MID }>::uninit();
+        let mut m_buf = AlignedUninit::<{ FFN_CHUNK * HALF_MID }>::uninit();
         let hp_all = h.as_mut_ptr();
         let (wp, lbp) = (blk.ln2.weight.as_ptr(), blk.ln2.bias.as_ptr());
         let ff1_w = blk.ff1.w_packed.as_ptr();
@@ -1149,9 +1151,22 @@ mod avx2 {
                 }
             }
             let full6 = (rem / 6) * 6;
-            gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, MID, 6, ff1_w, ff1_b, true, false);
-            silu_inplace_8x_avx2(m_ptr, rem * MID);
-            gemm_chunk_panels!(m_ptr, h_ptr, rem, full6, MID, D_MODEL, 3, ff2_w, ff2_b, true, true);
+            // Two `HALF_MID=48` passes keep `x + m48 + ff_half = 22.5 KiB` inside both P-core (48K) and E-core (32K) L1D!
+            let zero = _mm256_setzero_ps();
+            for half in 0..2usize {
+                gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, HALF_MID, 3, ff1_w.add(half * 3 * D_MODEL * 16), ff1_b.add(half * HALF_MID), true, false);
+                silu_inplace_8x_avx2(m_ptr, rem * HALF_MID);
+                for p in 0..3usize {
+                    let o = p * 16;
+                    let panel = ff2_w.add(p * MID * 16 + half * HALF_MID * 16);
+                    if half == 0 {
+                        let (b0, b1) = (_mm256_loadu_ps(ff2_b.add(o)), _mm256_loadu_ps(ff2_b.add(o + 8)));
+                        gemm_chunk_panels!(@run m_ptr, h_ptr, rem, full6, HALF_MID, D_MODEL, o, panel, b0, b1, true, true);
+                    } else {
+                        gemm_chunk_panels!(@run m_ptr, h_ptr, rem, full6, HALF_MID, D_MODEL, o, panel, zero, zero, false, true);
+                    }
+                }
+            }
             if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
                 let dst = &mut dst_all[base_t..base_t + rem];
                 let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base_t..base_t + rem]); true } else { false };
@@ -1408,10 +1423,10 @@ mod avx2 {
                         let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
                         let b0 = _mm256_shuffle_ps($s0, $s0, $imm); $a08 = _mm256_fmadd_ps(b0, v8, $a08);
                         let b1 = _mm256_shuffle_ps($s1, $s1, $imm); $a18 = _mm256_fmadd_ps(b1, v8, $a18);
-                        $a04_14 = _mm256_fmadd_ps(_mm256_insertf128_ps(b0, _mm256_castps256_ps128(b1), 1), v4, $a04_14);
+                        $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), v4, $a04_14);
                         let b2 = _mm256_shuffle_ps($s2, $s2, $imm); $a28 = _mm256_fmadd_ps(b2, v8, $a28);
                         let b3 = _mm256_shuffle_ps($s3, $s3, $imm); $a38 = _mm256_fmadd_ps(b3, v8, $a38);
-                        $a24_34 = _mm256_fmadd_ps(_mm256_insertf128_ps(b2, _mm256_castps256_ps128(b3), 1), v4, $a24_34);
+                        $a24_34 = _mm256_fmadd_ps(_mm256_blend_ps(b2, b3, 0xF0), v4, $a24_34);
                     }};
                 }
                 ov!(l0, l1, l2, l3, 0x00, 0);
