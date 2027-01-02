@@ -63,7 +63,7 @@ type RootOwnerRes = (Option<RootOwnerHit>, bool, bool);
 #[inline] fn last_ascii_alpha(s: &str) -> &str { s.rsplit(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("") }
 #[inline] fn last_alpha_word(s: &str) -> &str { if s.ends_with(|c: char| c.is_alphabetic()) { s.rsplit(|c: char| !c.is_alphabetic()).next().unwrap_or("") } else { "" } }
 #[inline] fn split_trailing_paren(s: &str) -> Option<(&str, &str)> { s.trim().strip_suffix(')').and_then(|b| b.rsplit_once('(')) }
-#[inline] fn reporter_hashes(reg: &Registry, raw: &str, m: &CiteMeta, with_lr: bool) -> [Option<u64>; 4] {
+#[inline] pub(super) fn reporter_hashes(reg: &Registry, raw: &str, m: &CiteMeta, with_lr: bool) -> [Option<u64>; 4] {
     let lr = with_lr.then(|| strip_prefix_ascii_ci(raw, "l.r. ").or_else(|| strip_prefix_ascii_ci(raw, "lr ")).map(|r| fold_word_hash(r.trim()))).flatten();
     [Some(fold_word_hash(raw)), lr, m.reporter_canonical.map(fold_word_hash), m.reporter_row.and_then(|r| reg.reporter_by_row(r)).map(|r| fold_word_hash(r.id()))]
 }
@@ -132,7 +132,7 @@ type RootOwnerRes = (Option<RootOwnerHit>, bool, bool);
     bt.ends_with([',', '"', '\'', '\u{2019}', '\u{201d}', '\u{00bb}'])
         || contains_any_ascii_ci(ctx.win_pre(start, 160), &[b"', in", "\u{2019}, in".as_bytes(), b"\", in", "\u{201d}, in".as_bytes(), "\u{00bb}, dans".as_bytes(), "\u{00bb} dans".as_bytes()])
 }
-#[inline] fn parse_ibid_fn_target(post: &str) -> Option<u32> {
+#[inline] pub(super) fn parse_ibid_fn_target(post: &str) -> Option<u32> {
     let t = post.trim_start_matches(['.', ',', ' ', '\t']);
     let rest = ["fn.", "fn ", "n.", "n ", "note "].iter().find_map(|&p| strip_prefix_ascii_ci(t, p))?.trim_start();
     let dlen = rest.bytes().take_while(u8::is_ascii_digit).count();
@@ -190,7 +190,7 @@ struct NameSlot { head_cite: u32, cluster_id: ClusterId, authority: Authority }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum NoteTarget { Auth(u32), Part(u32) }
 #[derive(Clone, Copy, Debug)]
-struct RootTrack { doc_unique: Option<(u32, ClusterId)>, latest_head: u32, latest_cid: ClusterId, latest_byte: u32, prev_other_byte: u32 }
+pub(super) struct RootTrack { pub(super) doc_unique: Option<(u32, ClusterId)>, pub(super) latest_head: u32, pub(super) latest_cid: ClusterId, pub(super) latest_byte: u32, pub(super) prev_other_byte: u32 }
 
 /// Mutable Stage-3c working bundle eliminating repetitive `(meta, fold_arena, rs)` parameters.
 struct Env<'m, 'f, 'r> { meta: &'m mut [CiteMeta], fold: &'f mut FoldArena, rs: &'r mut ResolveScratch }
@@ -203,20 +203,20 @@ impl Env<'_, '_, '_> {
 #[derive(Default)]
 pub struct ResolveScratch {
     pub results: Vec<ResolutionSlot>,
-    cite_own_part: Vec<Option<u32>>, order: Vec<u32>, order_pos: Vec<u32>, unanchored_prefix: Vec<(u32, u32)>,
-    note_cites: Vec<Vec<u32>>, note_parts: Vec<Vec<u32>>, used_notes: usize, note_non_ref_parts: Vec<u16>,
-    note_num_seq: crate::fx::FxMap<(u32, u32), u32>, note_num_any: crate::fx::FxMap<u32, Option<u32>>,
-    short_rep_map: BucketPool<(u64, u64), u32>, alias_map: BucketPool<u64, AliasSlot>,
+    pub(super) cite_own_part: Vec<Option<u32>>, order: Vec<u32>, pub(super) order_pos: Vec<u32>, unanchored_prefix: Vec<(u32, u32)>,
+    pub(super) note_cites: Vec<Vec<u32>>, pub(super) note_parts: Vec<Vec<u32>>, used_notes: usize, note_non_ref_parts: Vec<u16>,
+    pub(super) note_num_seq: crate::fx::FxMap<(u32, u32), u32>, pub(super) note_num_any: crate::fx::FxMap<u32, Option<u32>>,
+    pub(super) short_rep_map: BucketPool<(u64, u64), u32>, alias_map: BucketPool<u64, AliasSlot>,
     part_alias_map: BucketPool<u64, (u32, u32, u32)>, name_map: BucketPool<u64, NameSlot>,
     leg_noun_map: [Vec<LegNounSlot>; LEG_NOUN_BUCKETS], competing_noun_cache: crate::fx::FxMap<(u32, u8), (u32, u32, u32)>,
-    root_owners: crate::fx::FxMap<(u8, u64), RootTrack>, statute_uses_article: crate::fx::FxSet<ClusterId>,
-    leg_history: Vec<LegHist>, dedup_leg_clusters: Vec<LegHist>, cluster_indexed_hash: Vec<u64>, cluster_head_noun: Vec<u8>,
+    pub(super) root_owners: crate::fx::FxMap<(u8, u64), RootTrack>, pub(super) statute_uses_article: crate::fx::FxSet<ClusterId>,
+    leg_history: Vec<LegHist>, dedup_leg_clusters: Vec<LegHist>, cluster_indexed_hash: Vec<u64>, pub(super) cluster_head_noun: Vec<u8>,
     short_cands: Vec<u32>, noun_occ: [Vec<u32>; 14], noun_scanned_ti: usize,
-    part_unique_leg: Vec<Option<Option<(u32, u32)>>>, extent_map: crate::fx::FxMap<u64, usize>,
+    part_unique_leg: Vec<Option<Option<(u32, u32)>>>, pub(super) extent_map: crate::fx::FxMap<u64, usize>,
     last_auth_by_note: Vec<Option<NoteTarget>>,
     note_unique_auth: Vec<Option<Option<NoteTarget>>>, note_unique_leg: Vec<Option<Option<u32>>>,
-    prev_note_of: Vec<Option<u32>>, note_rank: Vec<u32>, note_ord: Vec<usize>,
-    is_history_target: Vec<bool>, early_ref_cites: Vec<u32>, inferred_doc_jur: Option<&'static str>,
+    pub(super) prev_note_of: Vec<Option<u32>>, pub(super) note_rank: Vec<u32>, note_ord: Vec<usize>,
+    is_history_target: Vec<bool>, early_ref_cites: Vec<u32>, pub(super) inferred_doc_jur: Option<&'static str>,
 }
 
 impl ResolveScratch {
@@ -1075,7 +1075,7 @@ fn is_plural_note_range(ctx: &Ctx<'_>, c: &ParsedCite) -> bool {
 }
 
 /// Shared R3(b) (supra) & R9 (ibid) pre-reference clause name extractor using `norm::is_sentence_abbrev`.
-fn extract_pre_ref_clause_name(text: &str, start: usize, for_supra: bool) -> Option<&str> {
+pub(super) fn extract_pre_ref_clause_name(text: &str, start: usize, for_supra: bool) -> Option<&str> {
     if start < if for_supra { 3 } else { 4 } { return None; }
     let mut tp = text[window_start(text, start, if for_supra { 96 } else { 110 })..start].trim_end();
     let open_p = !for_supra && tp.ends_with('(');
@@ -1770,7 +1770,7 @@ fn resolve_generic_leg_noun(ctx: &Ctx<'_>, ci: usize, clean: &str, post_win: &st
 
 // Table-Driven Compatibility, Lookup & Guard Helpers
 
-#[inline] fn pin_kind_compatible_with_auth(kind: Option<PinpointKind>, auth: Authority, lang: Option<&str>, is_eu: bool, ht: &str, uses_art: bool) -> bool {
+#[inline] pub(super) fn pin_kind_compatible_with_auth(kind: Option<PinpointKind>, auth: Authority, lang: Option<&str>, is_eu: bool, ht: &str, uses_art: bool) -> bool {
     if !auth.is_legislation() { return false; }
     if kind.is_some_and(|k| PROV_KINDS.contains(&k))
         && (contains_ascii_ci(ht, b"general comment") || starts_ascii_ci(strip_leg_title(ht), &["general comment", "circular", "ga res", "resolution "])) { return false; }
@@ -1912,7 +1912,7 @@ fn other_same_noun_in_para(text: &str, clean: &str, alias_cid: Option<ClusterId>
     } else { (at - lb <= max_p && text.get(lb as usize..at as usize).is_some_and(|g| !has_blank_line(g))) || (at - lb <= 3_500 && lb > alias_last) })
 }
 
-fn is_generic_or_institutional_party(s: &str) -> bool {
+pub(super) fn is_generic_or_institutional_party(s: &str) -> bool {
     let t = s.trim().trim_end_matches('.');
     t.len() < 3 || generic_party(t)
         || matches_ascii_ci(t, &["ltd", "limited", "inc", "corp", "corporation", "co", "pty", "llc", "llp", "plc", "anor", "ors", "others", "another", "dpp", "ag", "r", "rex", "regina", "state", "republic", "people", "crown", "government", "minister", "commissioner", "secretary", "director", "attorney", "board", "commission", "tribunal", "court"])

@@ -886,7 +886,7 @@ pub(crate) fn parse_pre_locator_before(scan: &DocScan<'_>, floor_byte: usize, ta
 
 /// Shared prefix validity checks for bare provision labels across footnotes and body prose
 /// (including accuracy fix (b): ported `R. (2d)` / `(3d)` guard to footnotes!).
-fn bare_prov_prefix_ok(scan: &DocScan<'_>, ti: usize, t: Token) -> bool {
+pub(super) fn bare_prov_prefix_ok(scan: &DocScan<'_>, ti: usize, t: Token) -> bool {
     let (toks, bytes, sb) = (&scan.tokens, scan.text.as_bytes(), t.start);
     let prev_b = (sb > 0).then(|| bytes[sb as usize - 1]);
     if prev_b.is_some_and(|b| matches!(b, b'/' | b'-') || b.is_ascii_alphanumeric() || (b == b'\'' && sb >= 2 && bytes[sb as usize - 2].is_ascii_alphanumeric())) { return false; }
@@ -895,7 +895,7 @@ fn bare_prov_prefix_ok(scan: &DocScan<'_>, ti: usize, t: Token) -> bool {
     !(t.len == 1 && bytes[sb as usize] == b'R' && (scan.is_word_any(ti + 1, &["v", "c"]) || { let rp = scan.skip_dot(ti + 1); scan.is_kind(rp, TokKind::LParen) && scan.is_num_le(rp + 1, 1) && toks.get(rp + 2).is_some_and(|nx| !nx.has(tok_flags::SPACE_BEFORE) && matches_ascii_ci(nx.slice(scan.text), &["d", "nd", "rd", "th"])) }))
 }
 /// Shared post-match FP guards across footnotes and body prose (including accuracy fix (b)).
-fn bare_prov_post_ok(scan: &DocScan<'_>, (next_t, t, sp, end_b): (usize, Token, ByteSpan, usize), new_pins: &[ParsedPin], body: bool) -> bool {
+pub(super) fn bare_prov_post_ok(scan: &DocScan<'_>, (next_t, t, sp, end_b): (usize, Token, ByteSpan, usize), new_pins: &[ParsedPin], body: bool) -> bool {
     let (toks, bytes, raw_sp, sb) = (&scan.tokens, scan.text.as_bytes(), sp.slice(scan.text), t.start as usize);
     let tail = scan.text.get(end_b..window_end(scan.text, end_b, 48)).unwrap_or("").trim_start_matches([' ', '\t', ',']);
     if (bytes.get(end_b) == Some(&b'.') && bytes.get(end_b + 1).is_some_and(u8::is_ascii_uppercase))
@@ -995,7 +995,7 @@ fn find_body_bare_provisions(scan: &DocScan<'_>, start_byte: usize, notes: &[Not
 }
 
 #[inline] fn is_en_fr_it_month(w: &str) -> bool { crate::v2::vocab::is_month(w) || matches_ascii_ci(w, &["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]) }
-#[inline] fn is_roman_container_tok(s: &str) -> bool { is_roman_ascii(s, 7) && !s.bytes().any(|b| b.is_ascii_lowercase()) }
+#[inline] pub(super) fn is_roman_container_tok(s: &str) -> bool { is_roman_ascii(s, 7) && !s.bytes().any(|b| b.is_ascii_lowercase()) }
 
 fn has_paren_letter_prov_chain(scan: &DocScan<'_>, ti: usize) -> bool {
     let (toks, p) = (&scan.tokens, skip_glued_dot(scan, ti + 1));
@@ -1007,7 +1007,7 @@ fn has_paren_letter_prov_chain(scan: &DocScan<'_>, ti: usize) -> bool {
     false
 }
 
-fn is_prov_tok_valid_at(scan: &DocScan<'_>, ti: usize, w: &str) -> bool {
+pub(super) fn is_prov_tok_valid_at(scan: &DocScan<'_>, ti: usize, w: &str) -> bool {
     let b0 = w.as_bytes()[0] | 0x20;
     if b0 == b'o' && matches!(w.len(), 1 | 5) {
         return scan.tokens.get(ti + 1).is_some_and(|nx| !nx.has(tok_flags::NEWLINE_BEFORE) && ((nx.kind == TokKind::Number && nx.len <= 3 && !nx.has(tok_flags::IS_YEAR))
@@ -1037,7 +1037,7 @@ fn try_emit_provision_anchored_acronym(scan: &DocScan<'_>, ti: usize, cur: (usiz
     attach_and_maybe_commit(scan, (name_span, name_span), (CiteKind::Ref(RefCite::PreOfNamed { authority: Authority::Statute }), None, "pre_of_named_source"), (usize::MAX, true), win, a, |has_pin, _| has_pin)
 }
 
-#[inline] fn tail_starts_with_of(tail: &str) -> bool {
+#[inline] pub(super) fn tail_starts_with_of(tail: &str) -> bool {
     let check_of = |s: &str| {
         if !starts_ascii_ci(s, &["of ", "of\t", "of\n", "of\r"]) { return false; }
         let after = s[2..].trim_start();
@@ -1061,7 +1061,7 @@ fn is_adjacent_to_taken(text: &str, taken: &[ByteSpan], sp: ByteSpan) -> bool {
 }
 
 /// Bilingual structural self-reference check (`infra`, `of this judgment`, `de la présente décision`).
-fn is_internal_self_ref(tail: &str) -> bool {
+pub(super) fn is_internal_self_ref(tail: &str) -> bool {
     if starts_ascii_ci(tail, &["infra", "supra", "hereof", "herein"]) { return true; }
     if let Some(rest) = ["of this ", "of these ", "in this ", "in these "].iter().find_map(|&p| strip_prefix_ascii_ci(tail, p)) {
         let n = rest.split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");

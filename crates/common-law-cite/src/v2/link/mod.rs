@@ -4,6 +4,7 @@ pub mod cluster;
 pub mod norm;
 pub mod parts;
 pub mod ref_pass;
+pub mod residual;
 pub mod resolve;
 
 use crate::model::{Authority, Citation, CourtRef, Form, Format, History, Interpretation, NoteRange, SignalKind, Span};
@@ -429,6 +430,23 @@ pub fn extract_into<'a>(text: &'a str, opts: &Options, scratch: &'a mut Scratch)
         scan.recycle(&mut scratch.scan_bufs);
     });
     ResolvedView { text, scratch, eyecite_compat }
+}
+
+/// Extract citations and build invariant-pruned residual resolution slots directly from `v2` IR.
+pub fn extract_with_residuals_into<'a>(
+    text: &'a str, opts: &Options, scratch: &'a mut Scratch,
+) -> (ResolvedView<'a>, residual::ResidualDoc) {
+    scratch.reset();
+    let eyecite_compat = opts.eyecite_compat;
+    let res_doc = with_effective_opts(opts, |opts| {
+        let scan = DocScan::scan_with_bufs(text, SimdMode::Auto, &mut scratch.scan_bufs);
+        parse::parse_all_into(&scan, opts, &mut scratch.parsed);
+        run_stage3_on_parsed(&scan, opts, opts.notes.as_deref(), opts.units.as_deref(), scratch);
+        let rd = residual::build_residuals(&scan, opts, scratch);
+        scan.recycle(&mut scratch.scan_bufs);
+        rd
+    });
+    (ResolvedView { text, scratch, eyecite_compat }, res_doc)
 }
 
 pub fn link_units_into<'a>(
