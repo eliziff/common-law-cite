@@ -1402,16 +1402,17 @@ mod avx2 {
             }};
         }
 
-        macro_rules! store_4q {
-            ($op:expr, $cs_a:expr, $q_off:expr, $a08:expr, $a18:expr, $a28:expr, $a38:expr, $a04_14:expr, $a24_34:expr) => {{
-                let (o0, o1, o2, o3) = (
-                    $op.add($cs_a * D_MODEL + $q_off), $op.add(($cs_a + 1) * D_MODEL + $q_off),
-                    $op.add(($cs_a + 2) * D_MODEL + $q_off), $op.add(($cs_a + 3) * D_MODEL + $q_off),
-                );
+        macro_rules! store_2q {
+            ($op:expr, $cs_a:expr, $q_off:expr, $a08:expr, $a18:expr, $a04_14:expr) => {{
+                let (o0, o1) = ($op.add($cs_a * D_MODEL + $q_off), $op.add(($cs_a + 1) * D_MODEL + $q_off));
                 _mm256_storeu_ps(o0, $a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128($a04_14));
                 _mm256_storeu_ps(o1, $a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps($a04_14, 1));
-                _mm256_storeu_ps(o2, $a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128($a24_34));
-                _mm256_storeu_ps(o3, $a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps($a24_34, 1));
+            }};
+        }
+        macro_rules! store_w {
+            ($p:expr, $w0:expr, $w1:expr) => {{ _mm256_store_ps($p, $w0); _mm256_store_ps($p.add(8), $w1); }};
+            ($p:expr, $w0:expr, $w1:expr, $w2:expr, $w3:expr) => {{
+                store_w!($p, $w0, $w1); store_w!($p.add(16), $w2, $w3);
             }};
         }
         let neg_inf = _mm256_set1_ps(-1e30_f32);
@@ -1487,14 +1488,12 @@ mod avx2 {
                         let (w0, w1, w2, w3) = (sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
                         let mut wbuf = AlignedUninit::<32>::uninit();
                         let wbp = wbuf.as_mut_ptr();
-                        _mm256_store_ps(wbp, w0);
-                        _mm256_store_ps(wbp.add(8), w1);
-                        _mm256_store_ps(wbp.add(16), w2);
-                        _mm256_store_ps(wbp.add(24), w3);
+                        store_w!(wbp, w0, w1, w2, w3);
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
-                        store_4q!(out_ptr, cs + a, q_off, a08, a18, a28, a38, a04_14, a24_34);
+                        store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
+                        store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                         a += 4;
                     }
                     if a + 2 <= k {
@@ -1508,13 +1507,10 @@ mod avx2 {
                         }
                         let mut wbuf2 = AlignedUninit::<16>::uninit();
                         let wbp = wbuf2.as_mut_ptr();
-                        _mm256_store_ps(wbp, sm8!(s0));
-                        _mm256_store_ps(wbp.add(8), sm8!(s1));
+                        store_w!(wbp, sm8!(s0), sm8!(s1));
                         let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_2q!(a08, a18, a04_14, wbp, vbase, k);
-                        let (o0, o1) = (out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off));
-                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
-                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
+                        store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         a += 2;
                     }
                     while a < k {
@@ -1564,19 +1560,14 @@ mod avx2 {
                         let mut wa_buf = AlignedUninit::<32>::uninit();
                         let mut wb_buf = AlignedUninit::<32>::uninit();
                         let (wap, wbp) = (wa_buf.as_mut_ptr(), wb_buf.as_mut_ptr());
-                        _mm256_store_ps(wap, w0a);
-                        _mm256_store_ps(wap.add(8), w1a);
-                        _mm256_store_ps(wap.add(16), w2a);
-                        _mm256_store_ps(wap.add(24), w3a);
-                        _mm256_store_ps(wbp, w0b);
-                        _mm256_store_ps(wbp.add(8), w1b);
-                        _mm256_store_ps(wbp.add(16), w2b);
-                        _mm256_store_ps(wbp.add(24), w3b);
+                        store_w!(wap, w0a, w1a, w2a, w3a);
+                        store_w!(wbp, w0b, w1b, w2b, w3b);
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), rem);
-                        store_4q!(out_ptr, cs + a, q_off, a08, a18, a28, a38, a04_14, a24_34);
+                        store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
+                        store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                         a += 4;
                     }
                     if a + 2 <= k {
@@ -1591,14 +1582,12 @@ mod avx2 {
                         let ((w0a, w0b), (w1a, w1b)) = (sm16!(s00, s01), sm16!(s10, s11));
                         let (mut wa2, mut wb2) = (AlignedUninit::<16>::uninit(), AlignedUninit::<16>::uninit());
                         let (wap, wbp) = (wa2.as_mut_ptr(), wb2.as_mut_ptr());
-                        _mm256_store_ps(wap, w0a); _mm256_store_ps(wap.add(8), w1a);
-                        _mm256_store_ps(wbp, w0b); _mm256_store_ps(wbp.add(8), w1b);
+                        store_w!(wap, w0a, w1a);
+                        store_w!(wbp, w0b, w1b);
                         let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_2q!(a08, a18, a04_14, wap, vbase, 8);
                         accum_half8_2q!(a08, a18, a04_14, wbp, vbase.add(8 * 144), rem);
-                        let (o0, o1) = (out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off));
-                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
-                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
+                        store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         a += 2;
                     }
                     while a < k {
@@ -2370,6 +2359,12 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
     );
 
+    let update_p_g = |order: &[u32], z_g: &[f32], p_g: &mut [f32]| {
+        for i in 0..n {
+            p_g[i] = if doc.slots[order[i] as usize].kind == SlotKind::P1Verify { 1.0 } else { sigmoid(z_g[i]) };
+        }
+    };
+
     // 5. initial pool + gate_pre (writes h_win & summ directly into gate_in!)
     tick!(pool_init, {
         pool_rank_and_summary(
@@ -2383,10 +2378,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             gi[126] = 0.0; gi[127] = 0.0;
         }
         run_f32_head(avx, &scratch.gate_in, n, &weights.gate_pre, &mut scratch.z_g, false);
-        for i in 0..n {
-            let s = &doc.slots[scratch.order[i] as usize];
-            scratch.p_g[i] = if s.kind == SlotKind::P1Verify { 1.0 } else { sigmoid(scratch.z_g[i]) };
-        }
+        update_p_g(&scratch.order, &scratch.z_g, &mut scratch.p_g);
     });
 
     tick!(graph_loo, { precompute_graph_indices(doc, m, scratch); });
@@ -2409,10 +2401,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             );
             compute_1d_loo_means(n, hop == 0, scratch);
             run_gate_mlp_fused(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &weights.gate_mlp_ln, &weights.gate_mlp_out, &mut scratch.z_g);
-            for i in 0..n {
-                let s = &doc.slots[scratch.order[i] as usize];
-                scratch.p_g[i] = if s.kind == SlotKind::P1Verify { 1.0 } else { sigmoid(scratch.z_g[i]) };
-            }
+            update_p_g(&scratch.order, &scratch.z_g, &mut scratch.p_g);
         });
     }
 
