@@ -1072,9 +1072,8 @@ mod avx2 {
         mut rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
     ) {
         const MID: usize = 2 * D_MODEL;
-        const HALF_MID: usize = D_MODEL;
         let mut x_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
-        let mut m_buf = AlignedUninit::<{ FFN_CHUNK * HALF_MID }>::uninit();
+        let mut m_buf = AlignedUninit::<{ FFN_CHUNK * MID }>::uninit();
         let hp_all = h.as_mut_ptr();
         let (wp, lbp) = (blk.ln2.weight.as_ptr(), blk.ln2.bias.as_ptr());
         let ff1_w = blk.ff1.w_packed.as_ptr();
@@ -1097,22 +1096,9 @@ mod avx2 {
                 );
             }
             let full6 = (rem / 6) * 6;
-            // Two `HALF_MID=48` passes keep `x + m48 + ff_half = 22.5 KiB` inside both P-core (48K) and E-core (32K) L1D!
-            let zero = _mm256_setzero_ps();
-            for half in 0..2usize {
-                gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, HALF_MID, 3, ff1_w.add(half * 3 * D_MODEL * 16), ff1_b.add(half * HALF_MID), true, false);
-                silu_inplace_8x_avx2(m_ptr, rem * HALF_MID);
-                for p in 0..3usize {
-                    let o = p * 16;
-                    let panel = ff2_w.add(p * MID * 16 + half * HALF_MID * 16);
-                    if half == 0 {
-                        let (b0, b1) = (_mm256_loadu_ps(ff2_b.add(o)), _mm256_loadu_ps(ff2_b.add(o + 8)));
-                        gemm_chunk_panels!(@run m_ptr, h_ptr, rem, full6, HALF_MID, D_MODEL, o, panel, b0, b1, true, true);
-                    } else {
-                        gemm_chunk_panels!(@run m_ptr, h_ptr, rem, full6, HALF_MID, D_MODEL, o, panel, zero, zero, false, true);
-                    }
-                }
-            }
+            gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, MID, 6, ff1_w, ff1_b, true, false);
+            silu_inplace_8x_avx2(m_ptr, rem * MID);
+            gemm_chunk_panels!(m_ptr, h_ptr, rem, full6, MID, D_MODEL, 3, ff2_w, ff2_b, true, true);
             if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
                 let dst = &mut dst_all[base_t..base_t + rem];
                 let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base_t..base_t + rem]); true } else { false };
