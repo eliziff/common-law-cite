@@ -1007,19 +1007,21 @@ mod avx2 {
 
     #[inline]
     #[target_feature(enable = "avx2,fma")]
-    unsafe fn silu_inplace_8x_avx2(ptr: *mut f32, n: usize) {
+    unsafe fn silu_inplace_8x_avx2<const ALIGNED: bool>(ptr: *mut f32, n: usize) {
         debug_assert!(n % 8 == 0);
-        debug_assert_eq!((ptr as usize) & 31, 0);
+        if ALIGNED { debug_assert_eq!((ptr as usize) & 31, 0); }
+        macro_rules! ld { ($p:expr) => { if ALIGNED { _mm256_load_ps($p) } else { _mm256_loadu_ps($p) } }; }
+        macro_rules! st { ($p:expr, $v:expr) => { if ALIGNED { _mm256_store_ps($p, $v) } else { _mm256_storeu_ps($p, $v) } }; }
         let mut i = 0usize;
         while i + 16 <= n {
-            let a = _mm256_load_ps(ptr.add(i));
-            let b = _mm256_load_ps(ptr.add(i + 8));
-            _mm256_store_ps(ptr.add(i), silu_ps_avx2(a));
-            _mm256_store_ps(ptr.add(i + 8), silu_ps_avx2(b));
+            let a = ld!(ptr.add(i));
+            let b = ld!(ptr.add(i + 8));
+            st!(ptr.add(i), silu_ps_avx2(a));
+            st!(ptr.add(i + 8), silu_ps_avx2(b));
             i += 16;
         }
         if i < n {
-            _mm256_store_ps(ptr.add(i), silu_ps_avx2(_mm256_load_ps(ptr.add(i))));
+            st!(ptr.add(i), silu_ps_avx2(ld!(ptr.add(i))));
         }
     }
 
@@ -1105,7 +1107,7 @@ mod avx2 {
             }
             let full6 = (rem / 6) * 6;
             gemm_chunk_panels!(x_ptr, m_ptr, rem, full6, D_MODEL, MID, 6, ff1_w, ff1_b, true, false);
-            silu_inplace_8x_avx2(m_ptr, rem * MID);
+            silu_inplace_8x_avx2::<true>(m_ptr, rem * MID);
             gemm_chunk_panels!(m_ptr, h_ptr, rem, full6, MID, D_MODEL, 3, ff2_w, ff2_b, true, true);
             if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
                 let dst = &mut dst_all[base_t..base_t + rem];
@@ -1134,7 +1136,10 @@ mod avx2 {
         let (wp, bp) = (ln.weight.as_ptr(), ln.bias.as_ptr());
         let (h1_ptr, xs_ptr, aid_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), auth_ids.as_mut_ptr(), hm_base.as_ptr());
         let w_km = w.w_km.as_ptr();
+        let sc = *xc_sel_cols;
         let z = _mm256_setzero_ps();
+        let mut flush_c = 0usize;
+        let mut total_c = 0usize;
 
         for (i, &oi) in order.iter().enumerate() {
             let s = &doc.slots[oi as usize];
@@ -1164,12 +1169,21 @@ mod avx2 {
                     c4 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(32)), c4);
                     c5 = _mm256_fmadd_ps(vx, _mm256_load_ps(wpk.add(40)), c5);
                 }
-                ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, true, h1_ptr.add(c * D_MODEL));
+                ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, false, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
-                for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
+                for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[sc[u]]; }
                 *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
                 *aid_ptr.add(c) = cand.auth_id;
+                total_c = c + 1;
             }
+            // Flush SiLU in L1D-hot batches so all 11 SiLU constants stay hoisted across candidates!
+            if total_c - flush_c >= 32 {
+                silu_inplace_8x_avx2::<false>(h1_ptr.add(flush_c * D_MODEL), (total_c - flush_c) * D_MODEL);
+                flush_c = total_c;
+            }
+        }
+        if flush_c < total_c {
+            silu_inplace_8x_avx2::<false>(h1_ptr.add(flush_c * D_MODEL), (total_c - flush_c) * D_MODEL);
         }
     }
 
@@ -1228,7 +1242,7 @@ mod avx2 {
                 }; }
                 norm!(d0, 0); norm!(d1, 8); norm!(d2, 16); norm!(d3, 24); norm!(d4, 32);
             }
-            silu_inplace_8x_avx2(y_ptr, rem * H_D);
+            silu_inplace_8x_avx2::<true>(y_ptr, rem * H_D);
             let (h0, h1, h2, h3, h4) = (
                 _mm256_loadu_ps(hp), _mm256_loadu_ps(hp.add(8)), _mm256_loadu_ps(hp.add(16)),
                 _mm256_loadu_ps(hp.add(24)), _mm256_loadu_ps(hp.add(32)),
