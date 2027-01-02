@@ -481,7 +481,6 @@ pub struct ResKernelScratch {
     m1_end: usize,
     id_e: Vec<f32>,
     hm: Vec<f32>,
-    hm_tmp: Vec<f32>,
     xc_sel_pad: Vec<f32>, // [M, 16] contiguous summary columns (0..13 used, 13..16 zero)
     auth_ids: Vec<u32>,   // [M] contiguous cand.auth_id packed during c_enc for graph_loo
     h1: Vec<f32>,
@@ -598,14 +597,13 @@ fn sparse_km48_ln_silu_scalar(
     layernorm_scalar(&acc, 1, ln, out, true, None);
 }
 
-fn f32_head_scalar(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumulate: bool) {
+fn f32_head_scalar(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], add_src: Option<&[f32]>) {
     let kp = head.in_pad;
     for t in 0..rows {
         let xr = &x[t * kp..(t + 1) * kp];
         let mut acc = 0.0f32;
         for k in 0..kp { acc += xr[k] * head.weight[k]; }
-        let v = acc + head.bias;
-        if accumulate { y[t] += v; } else { y[t] = v; }
+        y[t] = acc + head.bias + add_src.map_or(0.0, |s| s[t]);
     }
 }
 
@@ -1975,7 +1973,7 @@ fn run_calibrate_preds(
 
 #[inline]
 fn run_f32_head(avx: bool, x: &[f32], rows: usize, head: &F32Head, y: &mut [f32]) {
-    dispatch_avx!(avx, avx2::f32_head_avx2(x, rows, head, y), f32_head_scalar(x, rows, head, y, false));
+    dispatch_avx!(avx, avx2::f32_head_avx2(x, rows, head, y), f32_head_scalar(x, rows, head, y, None));
 }
 
 #[inline]
@@ -2046,7 +2044,7 @@ fn run_gate_mlp_fused(avx: bool, gate_in: &[f32], rows: usize, w: &PackedLinear,
         let mut h_buf = vec![0.0f32; rows * GATE_HIDDEN];
         linear_scalar(gate_in, rows, w, &mut tmp, false, false);
         layernorm_scalar(&tmp, rows, ln, &mut h_buf, true, None);
-        f32_head_scalar(&h_buf, rows, head, z_out, false);
+        f32_head_scalar(&h_buf, rows, head, z_out, None);
     });
 }
 
@@ -2068,8 +2066,7 @@ fn run_ffn_fused(
             linear_scalar(&m_buf[..rem * 2 * D_MODEL], rem, &blk.ff2, hs, true, false);
             if let Some((head, s1_opt, ref mut dst_all)) = rh {
                 let dst = &mut dst_all[base..base + rem];
-                let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base..base + rem]); true } else { false };
-                f32_head_scalar(hs, rem, head, dst, accumulate);
+                f32_head_scalar(hs, rem, head, dst, s1_opt.map(|s1| &s1[base..base + rem]));
             }
             base += rem;
         }
@@ -2622,7 +2619,6 @@ fn score_doc_inner<'a, const PROFILED: bool>(
 
     scratch.id_e.resize(n * 10, 0.0);
     scratch.hm.resize(n * D_MODEL, 0.0);
-    scratch.hm_tmp.resize(n * D_MODEL, 0.0);
     scratch.xc_sel_pad.resize(m * 16, 0.0);
     scratch.auth_ids.resize(m, 0);
     scratch.h1.resize(m * D_MODEL, 0.0);
@@ -2659,7 +2655,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                 ide[4..10].copy_from_slice(fe);
             }
             let hm_s = &mut scratch.hm[base * D_MODEL..(base + rem) * D_MODEL];
-            let hmt_s = &mut scratch.hm_tmp[base * D_MODEL..(base + rem) * D_MODEL];
+            let hmt_s = &mut scratch.h_cur[base * D_MODEL..(base + rem) * D_MODEL];
             run_linear_out48_bias(avx, m_s, rem, &weights.m_enc_0, tmp_s);
             run_layernorm::<true>(avx, tmp_s, rem, &weights.m_enc_ln0, hm_s);
             run_linear_out48_bias(avx, hm_s, rem, &weights.m_enc_1, tmp_s);
@@ -2669,10 +2665,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         }
     });
 
-    // 3b. Fused zero-skip sparse `W_xc @ xc + hm_tmp` + LN + SiLU straight to `h1`!
+    // 3b. Fused zero-skip sparse `W_xc @ xc + c_enc_hm` (staged in `h_cur[..n*48]`) + LN + SiLU straight to `h1`!
     //     Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
     tick!(c_enc, {
-        run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad, &mut scratch.auth_ids);
+        run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.h_cur, weights, &mut scratch.h1, &mut scratch.xc_sel_pad, &mut scratch.auth_ids);
     });
 
     // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN + rank_head1)
