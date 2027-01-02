@@ -86,27 +86,23 @@ struct PackedLinear {
 }
 
 impl PackedLinear {
-    fn from_f32_rowmajor(out_dim: usize, in_dim: usize, w: &[f32], bias: Option<Vec<f32>>) -> Self {
+    fn pack(out_dim: usize, in_dim: usize, bias: Option<Vec<f32>>, get: impl Fn(usize, usize) -> f32) -> Self {
         debug_assert!(out_dim % 8 == 0);
         let mut w_packed = Vec::with_capacity(out_dim * in_dim);
         let n16 = out_dim / 16;
         for p in 0..n16 {
             let o0 = p * 16;
-            for k in 0..in_dim {
-                for j in 0..16 {
-                    w_packed.push(w[(o0 + j) * in_dim + k]);
-                }
-            }
+            for k in 0..in_dim { for j in 0..16 { w_packed.push(get(o0 + j, k)); } }
         }
         if (out_dim & 8) != 0 {
             let o0 = n16 * 16;
-            for k in 0..in_dim {
-                for j in 0..8 {
-                    w_packed.push(w[(o0 + j) * in_dim + k]);
-                }
-            }
+            for k in 0..in_dim { for j in 0..8 { w_packed.push(get(o0 + j, k)); } }
         }
         Self { out_dim, in_dim, w_packed, bias }
+    }
+
+    fn from_f32_rowmajor(out_dim: usize, in_dim: usize, w: &[f32], bias: Option<Vec<f32>>) -> Self {
+        Self::pack(out_dim, in_dim, bias, |o, k| w[o * in_dim + k])
     }
 
     fn from_rowwise_i8(
@@ -118,28 +114,7 @@ impl PackedLinear {
         scales: &[f32],
         bias: Option<Vec<f32>>,
     ) -> Self {
-        debug_assert!(out_dim % 8 == 0);
-        let mut w_packed = Vec::with_capacity(out_dim * in_dim);
-        let n16 = out_dim / 16;
-        for p in 0..n16 {
-            let o0 = p * 16;
-            for k in 0..in_dim {
-                for j in 0..16 {
-                    let o = o0 + j;
-                    w_packed.push(f32::from(w_q[o * in_pad_src + col_offset + k]) * scales[o]);
-                }
-            }
-        }
-        if (out_dim & 8) != 0 {
-            let o0 = n16 * 16;
-            for k in 0..in_dim {
-                for j in 0..8 {
-                    let o = o0 + j;
-                    w_packed.push(f32::from(w_q[o * in_pad_src + col_offset + k]) * scales[o]);
-                }
-            }
-        }
-        Self { out_dim, in_dim, w_packed, bias }
+        Self::pack(out_dim, in_dim, bias, |o, k| f32::from(w_q[o * in_pad_src + col_offset + k]) * scales[o])
     }
 }
 
@@ -860,12 +835,12 @@ mod avx2 {
     /// 6-row (or 2/1-row tail) x 16-col (or 8-col tail) packed micro-kernel step.
     macro_rules! gemm_tile16 {
         ($x_ptr:expr, $y_ptr:expr, $k_dim:expr, $out_dim:expr, $o:expr, $panel_base:expr,
-         $b0:expr, $b1:expr, $has_b:expr, $acc:expr, $silu:expr, [$($r:tt),+]) => {{
+         $b0:expr, $b1:expr, $has_b:expr, $acc:expr, [$($r:tt),+]) => {{
             let mut wp = $panel_base;
             let _ = &mut wp;
-            gemm_tile16!(@rows $x_ptr, $y_ptr, $k_dim, $out_dim, $o, wp, $b0, $b1, $has_b, $acc, $silu, [$($r),+])
+            gemm_tile16!(@rows $x_ptr, $y_ptr, $k_dim, $out_dim, $o, wp, $b0, $b1, $has_b, $acc, [$($r),+])
         }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, $silu:expr, [0,1,2,3,4,5]) => {{
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3,4,5]) => {{
             let (x0, x1, x2, x3, x4, x5) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd), $x.add(4*$kd), $x.add(5*$kd));
             let (y0, y1, y2, y3, y4, y5) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od), $y.add(4*$od), $y.add(5*$od));
             let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21, mut c30, mut c31, mut c40, mut c41, mut c50, mut c51) =
@@ -898,14 +873,6 @@ mod avx2 {
                 let v4 = _mm256_broadcast_ss(&*x4.add(k)); c40 = _mm256_fmadd_ps(v4, w0, c40); c41 = _mm256_fmadd_ps(v4, w1, c41);
                 let v5 = _mm256_broadcast_ss(&*x5.add(k)); c50 = _mm256_fmadd_ps(v5, w0, c50); c51 = _mm256_fmadd_ps(v5, w1, c51);
             }
-            if $silu {
-                c00 = silu_ps_avx2(c00); c01 = silu_ps_avx2(c01);
-                c10 = silu_ps_avx2(c10); c11 = silu_ps_avx2(c11);
-                c20 = silu_ps_avx2(c20); c21 = silu_ps_avx2(c21);
-                c30 = silu_ps_avx2(c30); c31 = silu_ps_avx2(c31);
-                c40 = silu_ps_avx2(c40); c41 = silu_ps_avx2(c41);
-                c50 = silu_ps_avx2(c50); c51 = silu_ps_avx2(c51);
-            }
             _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
             _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
             _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
@@ -913,7 +880,7 @@ mod avx2 {
             _mm256_storeu_ps(y4.add($o), c40); _mm256_storeu_ps(y4.add($o+8), c41);
             _mm256_storeu_ps(y5.add($o), c50); _mm256_storeu_ps(y5.add($o+8), c51);
         }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, $silu:expr, [0,1]) => {{
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1]) => {{
             let (x0, x1) = ($x, $x.add($kd));
             let (y0, y1) = ($y, $y.add($od));
             let (mut c00, mut c01, mut c10, mut c11) = if $acc {
@@ -930,11 +897,10 @@ mod avx2 {
                 let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
                 let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
             }
-            if $silu { c00 = silu_ps_avx2(c00); c01 = silu_ps_avx2(c01); c10 = silu_ps_avx2(c10); c11 = silu_ps_avx2(c11); }
             _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
             _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
         }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, $silu:expr, [0]) => {{
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0]) => {{
             let (mut c00, mut c01) = if $acc {
                 let (mut a0, mut a1) = (_mm256_loadu_ps($y.add($o)), _mm256_loadu_ps($y.add($o+8)));
                 if $hb { a0 = _mm256_add_ps(a0, $b0); a1 = _mm256_add_ps(a1, $b1); }
@@ -945,13 +911,12 @@ mod avx2 {
                 $wp = $wp.add(16);
                 let v0 = _mm256_broadcast_ss(&*$x.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
             }
-            if $silu { c00 = silu_ps_avx2(c00); c01 = silu_ps_avx2(c01); }
             _mm256_storeu_ps($y.add($o), c00); _mm256_storeu_ps($y.add($o+8), c01);
         }};
     }
 
     macro_rules! gemm_tail8 {
-        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, $silu:expr, 6) => {{
+        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, 6) => {{
             let (x0, x1, x2, x3, x4, x5) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd), $x.add(4*$kd), $x.add(5*$kd));
             let (y0, y1, y2, y3, y4, y5) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od), $y.add(4*$od), $y.add(5*$od));
             let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = if $acc {
@@ -975,11 +940,10 @@ mod avx2 {
                 c4 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x4.add(k)), vw, c4);
                 c5 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x5.add(k)), vw, c5);
             }
-            if $silu { c0 = silu_ps_avx2(c0); c1 = silu_ps_avx2(c1); c2 = silu_ps_avx2(c2); c3 = silu_ps_avx2(c3); c4 = silu_ps_avx2(c4); c5 = silu_ps_avx2(c5); }
             _mm256_storeu_ps(y0.add($o), c0); _mm256_storeu_ps(y1.add($o), c1); _mm256_storeu_ps(y2.add($o), c2);
             _mm256_storeu_ps(y3.add($o), c3); _mm256_storeu_ps(y4.add($o), c4); _mm256_storeu_ps(y5.add($o), c5);
         }};
-        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, $silu:expr, 1) => {{
+        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, 1) => {{
             let mut c0 = if $acc {
                 let a = _mm256_loadu_ps($y.add($o));
                 if $hb { _mm256_add_ps(a, $b0) } else { a }
@@ -989,12 +953,11 @@ mod avx2 {
                 let vw = _mm256_loadu_ps(wp); wp = wp.add(8);
                 c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*$x.add(k)), vw, c0);
             }
-            if $silu { c0 = silu_ps_avx2(c0); }
             _mm256_storeu_ps($y.add($o), c0);
         }};
     }
 
-    /// L1-blocked (`M_BLK=144`) panel-outer 6x16 register-blocked packed AVX2+FMA GEMM.
+    /// L1-blocked (`M_BLK=48`) panel-outer 6x16 register-blocked packed AVX2+FMA GEMM.
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn linear_avx2(
         x: &[f32],
@@ -1002,7 +965,6 @@ mod avx2 {
         w: &PackedLinear,
         y: &mut [f32],
         accumulate: bool,
-        apply_silu: bool,
     ) {
         let (k_dim, out_dim) = (w.in_dim, w.out_dim);
         let n16 = out_dim / 16;
@@ -1027,7 +989,7 @@ mod avx2 {
                 let (b0, b1) = bias_pair(b_ptr, o);
                 let mut t = t_blk;
                 while t < blk_end {
-                    gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, b1, has_b, accumulate, apply_silu, [0,1,2,3,4,5]);
+                    gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, b1, has_b, accumulate, [0,1,2,3,4,5]);
                     t += 6;
                 }
             }
@@ -1037,7 +999,7 @@ mod avx2 {
                 let b0 = match b_ptr { Some(bp) => _mm256_loadu_ps(bp.add(o)), None => _mm256_setzero_ps() };
                 let mut t = t_blk;
                 while t < blk_end {
-                    gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 6);
+                    gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, 6);
                     t += 6;
                 }
             }
@@ -1049,13 +1011,13 @@ mod avx2 {
             for p in 0..n16 {
                 let o = p * 16;
                 let (b0, b1) = bias_pair(b_ptr, o);
-                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, apply_silu, [0,1]);
+                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, [0,1]);
             }
             if has_tail8 {
                 let o = n16 * 16;
                 let panel = w_base.add(n16 * k_dim * 16);
                 let b0 = match b_ptr { Some(bp) => _mm256_loadu_ps(bp.add(o)), None => _mm256_setzero_ps() };
-                for r in 0..2 { gemm_tail8!(x_ptr.add((t + r) * k_dim), y_ptr.add((t + r) * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 1); }
+                for r in 0..2 { gemm_tail8!(x_ptr.add((t + r) * k_dim), y_ptr.add((t + r) * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, 1); }
             }
             t += 2;
         }
@@ -1063,18 +1025,35 @@ mod avx2 {
             for p in 0..n16 {
                 let o = p * 16;
                 let (b0, b1) = bias_pair(b_ptr, o);
-                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, apply_silu, [0]);
+                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, [0]);
             }
             if has_tail8 {
                 let o = n16 * 16;
                 let b0 = match b_ptr { Some(bp) => _mm256_loadu_ps(bp.add(o)), None => _mm256_setzero_ps() };
-                gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(n16 * k_dim * 16), b0, has_b, accumulate, apply_silu, 1);
+                gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(n16 * k_dim * 16), b0, has_b, accumulate, 1);
             }
         }
     }
 
+    #[inline]
+    #[target_feature(enable = "avx2,fma")]
+    unsafe fn silu_inplace_8x_avx2(ptr: *mut f32, n: usize) {
+        debug_assert!(n % 8 == 0);
+        let mut i = 0usize;
+        while i + 16 <= n {
+            let a = _mm256_loadu_ps(ptr.add(i));
+            let b = _mm256_loadu_ps(ptr.add(i + 8));
+            _mm256_storeu_ps(ptr.add(i), silu_ps_avx2(a));
+            _mm256_storeu_ps(ptr.add(i + 8), silu_ps_avx2(b));
+            i += 16;
+        }
+        if i < n {
+            _mm256_storeu_ps(ptr.add(i), silu_ps_avx2(_mm256_loadu_ps(ptr.add(i))));
+        }
+    }
+
     /// Chunked (`FFN_CHUNK=36`) fused `g_proj_0 (10 -> 48) + LN(48) + SiLU + h1` straight into `h_cur`!
-    /// Uses 6x16 packed GEMM reuse over a 6.9 KiB L1D-resident stack buffer with hoisted LN params.
+    /// Loads `ln_w`/`ln_b` only inside the LN loop so `gemm_tile16!` has zero live register pressure.
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn g_proj_fused_avx2(
         g_in: &[f32],
@@ -1089,8 +1068,6 @@ mod avx2 {
         let w_base = w.w_packed.as_ptr();
         let bp = w.bias.as_deref().unwrap().as_ptr();
         let (wp, lbp) = (ln.weight.as_ptr(), ln.bias.as_ptr());
-        let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-        let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
 
         let mut base_t = 0usize;
         while base_t < rows {
@@ -1104,17 +1081,19 @@ mod avx2 {
                 let (b0, b1) = (_mm256_loadu_ps(bp.add(o)), _mm256_loadu_ps(bp.add(o + 8)));
                 let mut r = 0usize;
                 while r < full6 {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, false, [0,1,2,3,4,5]);
+                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0,1,2,3,4,5]);
                     r += 6;
                 }
                 while r + 2 <= rem {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, false, [0,1]);
+                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0,1]);
                     r += 2;
                 }
                 if r < rem {
-                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, false, [0]);
+                    gemm_tile16!(x_ptr.add(r * 10), y_ptr.add(r * D_MODEL), 10usize, D_MODEL, o, panel, b0, b1, true, false, [0]);
                 }
             }
+            let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
+            let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
             for r in 0..rem {
                 let yr = y_ptr.add(r * D_MODEL);
                 let hr = hp_all.add((base_t + r) * D_MODEL);
@@ -1129,8 +1108,9 @@ mod avx2 {
         }
     }
 
-    /// Chunked (`FFN_CHUNK=72`) fused `ln2 -> ff1(48->96) + SiLU -> ff2(96->48) + h`,
-    /// optionally fusing `sr = s1 + rank_head2(h)` while `h` is still hot in L1D!
+    /// Chunked (`FFN_CHUNK=36`) fused `ln2 -> ff1(48->96) -> SiLU -> ff2(96->48) + h`,
+    /// keeping `silu` outside `gemm_tile16!` to eliminate 12-acc register spills in `ff1`,
+    /// and optionally fusing `sr = s1 + rank_head2(h)` while `h` is hot in L1D!
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn ffn_fused_avx2(
         h: &mut [f32],
@@ -1143,8 +1123,6 @@ mod avx2 {
         let mut m_buf = AlignedUninit::<{ FFN_CHUNK * MID }>::uninit();
         let hp_all = h.as_mut_ptr();
         let (wp, lbp) = (blk.ln2.weight.as_ptr(), blk.ln2.bias.as_ptr());
-        let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-        let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
         let ff1_w = blk.ff1.w_packed.as_ptr();
         let ff1_b = blk.ff1.bias.as_deref().unwrap().as_ptr();
         let ff2_w = blk.ff2.w_packed.as_ptr();
@@ -1156,13 +1134,17 @@ mod avx2 {
             let h_ptr = hp_all.add(base_t * D_MODEL);
             let x_ptr = x_buf.as_mut_ptr();
             let m_ptr = m_buf.as_mut_ptr();
-            for r in 0..rem {
-                let hr = h_ptr.add(r * D_MODEL);
-                ln48_store!(
-                    _mm256_loadu_ps(hr), _mm256_loadu_ps(hr.add(8)), _mm256_loadu_ps(hr.add(16)),
-                    _mm256_loadu_ps(hr.add(24)), _mm256_loadu_ps(hr.add(32)), _mm256_loadu_ps(hr.add(40)),
-                    lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, false, None::<*const f32>, x_ptr.add(r * D_MODEL)
-                );
+            {
+                let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
+                let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
+                for r in 0..rem {
+                    let hr = h_ptr.add(r * D_MODEL);
+                    ln48_store!(
+                        _mm256_loadu_ps(hr), _mm256_loadu_ps(hr.add(8)), _mm256_loadu_ps(hr.add(16)),
+                        _mm256_loadu_ps(hr.add(24)), _mm256_loadu_ps(hr.add(32)), _mm256_loadu_ps(hr.add(40)),
+                        lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, false, None::<*const f32>, x_ptr.add(r * D_MODEL)
+                    );
+                }
             }
             let full6 = (rem / 6) * 6;
             for p in 0..6usize {
@@ -1171,32 +1153,33 @@ mod avx2 {
                 let (b0, b1) = (_mm256_loadu_ps(ff1_b.add(o)), _mm256_loadu_ps(ff1_b.add(o + 8)));
                 let mut r = 0usize;
                 while r < full6 {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, true, [0,1,2,3,4,5]);
+                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0,1,2,3,4,5]);
                     r += 6;
                 }
                 while r + 2 <= rem {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, true, [0,1]);
+                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0,1]);
                     r += 2;
                 }
                 if r < rem {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, true, [0]);
+                    gemm_tile16!(x_ptr.add(r * D_MODEL), m_ptr.add(r * MID), D_MODEL, MID, o, panel, b0, b1, true, false, [0]);
                 }
             }
+            silu_inplace_8x_avx2(m_ptr, rem * MID);
             for p in 0..3usize {
                 let o = p * 16;
                 let panel = ff2_w.add(p * MID * 16);
                 let (b0, b1) = (_mm256_loadu_ps(ff2_b.add(o)), _mm256_loadu_ps(ff2_b.add(o + 8)));
                 let mut r = 0usize;
                 while r < full6 {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, false, [0,1,2,3,4,5]);
+                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0,1,2,3,4,5]);
                     r += 6;
                 }
                 while r + 2 <= rem {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, false, [0,1]);
+                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0,1]);
                     r += 2;
                 }
                 if r < rem {
-                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, false, [0]);
+                    gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0]);
                 }
             }
             if let Some((head, s1, ref mut sr)) = rank_head {
@@ -1391,7 +1374,7 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn set_attention_avx2(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
         macro_rules! accum_half8_4q {
-            ($a08:ident, $a04:ident, $a18:ident, $a14:ident, $a28:ident, $a24:ident, $a38:ident, $a34:ident,
+            ($a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident,
              $wa:expr, $wb:expr, $wc:expr, $wd:expr, $vp:expr, $cnt:expr) => {{
                 let (l0, l1, l2, l3) = (
                     _mm256_permute2f128_ps($wa, $wa, 0x00), _mm256_permute2f128_ps($wb, $wb, 0x00),
@@ -1400,11 +1383,14 @@ mod avx2 {
                 macro_rules! ov {
                     ($s0:expr, $s1:expr, $s2:expr, $s3:expr, $imm:expr, $r:expr) => {{
                         let vr = $vp.add($r * 144);
-                        let (v8, v4) = (_mm256_loadu_ps(vr), _mm_loadu_ps(vr.add(8)));
-                        let b0 = _mm256_shuffle_ps($s0, $s0, $imm); $a08 = _mm256_fmadd_ps(b0, v8, $a08); $a04 = _mm_fmadd_ps(_mm256_castps256_ps128(b0), v4, $a04);
-                        let b1 = _mm256_shuffle_ps($s1, $s1, $imm); $a18 = _mm256_fmadd_ps(b1, v8, $a18); $a14 = _mm_fmadd_ps(_mm256_castps256_ps128(b1), v4, $a14);
-                        let b2 = _mm256_shuffle_ps($s2, $s2, $imm); $a28 = _mm256_fmadd_ps(b2, v8, $a28); $a24 = _mm_fmadd_ps(_mm256_castps256_ps128(b2), v4, $a24);
-                        let b3 = _mm256_shuffle_ps($s3, $s3, $imm); $a38 = _mm256_fmadd_ps(b3, v8, $a38); $a34 = _mm_fmadd_ps(_mm256_castps256_ps128(b3), v4, $a34);
+                        let v8 = _mm256_loadu_ps(vr);
+                        let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
+                        let b0 = _mm256_shuffle_ps($s0, $s0, $imm); $a08 = _mm256_fmadd_ps(b0, v8, $a08);
+                        let b1 = _mm256_shuffle_ps($s1, $s1, $imm); $a18 = _mm256_fmadd_ps(b1, v8, $a18);
+                        $a04_14 = _mm256_fmadd_ps(_mm256_insertf128_ps(b0, _mm256_castps256_ps128(b1), 1), v4, $a04_14);
+                        let b2 = _mm256_shuffle_ps($s2, $s2, $imm); $a28 = _mm256_fmadd_ps(b2, v8, $a28);
+                        let b3 = _mm256_shuffle_ps($s3, $s3, $imm); $a38 = _mm256_fmadd_ps(b3, v8, $a38);
+                        $a24_34 = _mm256_fmadd_ps(_mm256_insertf128_ps(b2, _mm256_castps256_ps128(b3), 1), v4, $a24_34);
                     }};
                 }
                 ov!(l0, l1, l2, l3, 0x00, 0);
@@ -1519,12 +1505,16 @@ mod avx2 {
                         }
                         let (w0, w1, w2, w3) = (sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        let (mut a04, mut a14, mut a24, mut a34) = (_mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps());
-                        accum_half8_4q!(a08, a04, a18, a14, a28, a24, a38, a34, w0, w1, w2, w3, vbase, k);
-                        for (q, (v8, v4)) in [(a08, a04), (a18, a14), (a28, a24), (a38, a34)].into_iter().enumerate() {
-                            let o = out_ptr.add((cs + a + q) * D_MODEL + q_off);
-                            _mm256_storeu_ps(o, v8); _mm_storeu_ps(o.add(8), v4);
-                        }
+                        let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0, w1, w2, w3, vbase, k);
+                        let (o0, o1, o2, o3) = (
+                            out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
+                            out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
+                        );
+                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
+                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
+                        _mm256_storeu_ps(o2, a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128(a24_34));
+                        _mm256_storeu_ps(o3, a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps(a24_34, 1));
                         a += 4;
                     }
                     while a < k {
@@ -1572,13 +1562,17 @@ mod avx2 {
                         }
                         let ((w0a, w0b), (w1a, w1b), (w2a, w2b), (w3a, w3b)) = (sm16!(s00, s01), sm16!(s10, s11), sm16!(s20, s21), sm16!(s30, s31));
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        let (mut a04, mut a14, mut a24, mut a34) = (_mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps(), _mm_setzero_ps());
-                        accum_half8_4q!(a08, a04, a18, a14, a28, a24, a38, a34, w0a, w1a, w2a, w3a, vbase, 8);
-                        accum_half8_4q!(a08, a04, a18, a14, a28, a24, a38, a34, w0b, w1b, w2b, w3b, vbase.add(8 * 144), rem);
-                        for (q, (v8, v4)) in [(a08, a04), (a18, a14), (a28, a24), (a38, a34)].into_iter().enumerate() {
-                            let o = out_ptr.add((cs + a + q) * D_MODEL + q_off);
-                            _mm256_storeu_ps(o, v8); _mm_storeu_ps(o.add(8), v4);
-                        }
+                        let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0a, w1a, w2a, w3a, vbase, 8);
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0b, w1b, w2b, w3b, vbase.add(8 * 144), rem);
+                        let (o0, o1, o2, o3) = (
+                            out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
+                            out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
+                        );
+                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
+                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
+                        _mm256_storeu_ps(o2, a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128(a24_34));
+                        _mm256_storeu_ps(o3, a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps(a24_34, 1));
                         a += 4;
                     }
                     while a < k {
@@ -1678,11 +1672,11 @@ mod avx2 {
 // ---------------------------------------------------------------------------
 
 #[inline]
-fn run_linear(avx: bool, x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32], accumulate: bool, apply_silu: bool) {
+fn run_linear(avx: bool, x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32], accumulate: bool) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::linear_avx2(x, rows, w, y, accumulate, apply_silu) }; return; }
+    if avx { unsafe { avx2::linear_avx2(x, rows, w, y, accumulate) }; return; }
     let _ = avx;
-    linear_scalar(x, rows, w, y, accumulate, apply_silu);
+    linear_scalar(x, rows, w, y, accumulate, false);
 }
 
 #[inline]
@@ -1759,10 +1753,10 @@ fn run_set_attn_block<const PROFILED: bool>(
     let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
     run_layernorm(avx, h, m, &blk.ln1, ln_tmp, false);
     if m1_end > 0 {
-        run_linear(avx, &ln_tmp[..m1_end * D_MODEL], m1_end, &blk.w_ov, &mut h[..m1_end * D_MODEL], true, false);
+        run_linear(avx, &ln_tmp[..m1_end * D_MODEL], m1_end, &blk.w_ov, &mut h[..m1_end * D_MODEL], true);
     }
     if m2 > 0 {
-        run_linear(avx, &ln_tmp[m1_end * D_MODEL..m * D_MODEL], m2, &blk.qkv, &mut qkv[..m2 * 3 * D_MODEL], false, false);
+        run_linear(avx, &ln_tmp[m1_end * D_MODEL..m * D_MODEL], m2, &blk.qkv, &mut qkv[..m2 * 3 * D_MODEL], false);
     }
     if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 
@@ -1772,7 +1766,7 @@ fn run_set_attn_block<const PROFILED: bool>(
         if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
 
         let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_linear(avx, &attn_out[..m2 * D_MODEL], m2, &blk.proj, &mut h[m1_end * D_MODEL..m * D_MODEL], true, false);
+        run_linear(avx, &attn_out[..m2 * D_MODEL], m2, &blk.proj, &mut h[m1_end * D_MODEL..m * D_MODEL], true);
         run_ffn_fused(avx, h, m, blk, rank_head);
         if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
     } else {
@@ -2223,16 +2217,16 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             mi[0..RESIDUAL_M_FEATS].copy_from_slice(&s.feats);
             mi[RESIDUAL_M_FEATS..42].copy_from_slice(id);
         }
-        run_linear(avx, &scratch.m_in, n, &weights.m_enc_0, &mut scratch.hm_tmp, false, false);
+        run_linear(avx, &scratch.m_in, n, &weights.m_enc_0, &mut scratch.hm_tmp, false);
         run_layernorm(avx, &scratch.hm_tmp, n, &weights.m_enc_ln0, &mut scratch.hm, true);
-        run_linear(avx, &scratch.hm, n, &weights.m_enc_1, &mut scratch.hm_tmp, false, false);
+        run_linear(avx, &scratch.hm, n, &weights.m_enc_1, &mut scratch.hm_tmp, false);
         run_layernorm(avx, &scratch.hm_tmp, n, &weights.m_enc_ln1, &mut scratch.hm, true);
     });
 
     // 3. Fused zero-skip c_enc (`W_hm @ hm + bias` once per slot + sparse `W_xc @ xc` + LN + SiLU straight to `h1`!)
     //    Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
     tick!(c_enc, {
-        run_linear(avx, &scratch.hm, n, &weights.c_enc_hm, &mut scratch.hm_tmp, false, false);
+        run_linear(avx, &scratch.hm, n, &weights.c_enc_hm, &mut scratch.hm_tmp, false);
         let cols = &weights.xc_sel_cols;
         for i in 0..n {
             let s = &doc.slots[scratch.order[i] as usize];
@@ -2337,7 +2331,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                 gi[116] = scratch.g_term_loo[i];
                 gi[117] = scratch.g_para_loo[i];
             }
-            run_linear(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &mut scratch.gate_h, false, false);
+            run_linear(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &mut scratch.gate_h, false);
             run_layernorm(avx, &scratch.gate_h, n, &weights.gate_mlp_ln, &mut scratch.gate_ln_out, true);
             run_f32_head(avx, &scratch.gate_ln_out, n, &weights.gate_mlp_out, &mut scratch.z_g, false);
             for i in 0..n {
