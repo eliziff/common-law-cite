@@ -819,12 +819,9 @@ mod avx2 {
         _mm_add_ps(_mm256_castps256_ps128(s0123), _mm256_extractf128_ps(s0123, 1))
     }
 
-    /// Normalize 6 YMM lanes (dim 48), apply affine `w/b`, optional `SiLU`, optional residual add, and store.
+    /// Normalize 6 YMM lanes (dim 48), load `wp`/`bp` on demand, emit sequentially so `silu_ps_avx2` never spills.
     macro_rules! ln48_store {
-        ($c0:expr, $c1:expr, $c2:expr, $c3:expr, $c4:expr, $c5:expr,
-         $w0:expr, $w1:expr, $w2:expr, $w3:expr, $w4:expr, $w5:expr,
-         $b0:expr, $b1:expr, $b2:expr, $b3:expr, $b4:expr, $b5:expr,
-         $silu:expr, $res:expr, $out:expr) => {{
+        ($c0:expr, $c1:expr, $c2:expr, $c3:expr, $c4:expr, $c5:expr, $wp:expr, $bp:expr, $silu:expr, $res:expr, $out:expr) => {{
             const INV48: f32 = 1.0 / 48.0;
             let s = _mm256_add_ps(_mm256_add_ps(_mm256_add_ps($c0, $c1), _mm256_add_ps($c2, $c3)), _mm256_add_ps($c4, $c5));
             let vm = _mm256_set1_ps(hsum_ps_avx2(s) * INV48);
@@ -836,25 +833,16 @@ mod avx2 {
             vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
             vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv); vv = _mm256_fmadd_ps(d5, d5, vv);
             let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV48 + LN_EPS);
-            let mut o0 = _mm256_fmadd_ps(_mm256_mul_ps(d0, vi), $w0, $b0);
-            let mut o1 = _mm256_fmadd_ps(_mm256_mul_ps(d1, vi), $w1, $b1);
-            let mut o2 = _mm256_fmadd_ps(_mm256_mul_ps(d2, vi), $w2, $b2);
-            let mut o3 = _mm256_fmadd_ps(_mm256_mul_ps(d3, vi), $w3, $b3);
-            let mut o4 = _mm256_fmadd_ps(_mm256_mul_ps(d4, vi), $w4, $b4);
-            let mut o5 = _mm256_fmadd_ps(_mm256_mul_ps(d5, vi), $w5, $b5);
-            if $silu {
-                o0 = silu_ps_avx2(o0); o1 = silu_ps_avx2(o1); o2 = silu_ps_avx2(o2);
-                o3 = silu_ps_avx2(o3); o4 = silu_ps_avx2(o4); o5 = silu_ps_avx2(o5);
+            let (w_p, b_p, out_p): (*const f32, *const f32, *mut f32) = ($wp, $bp, $out);
+            macro_rules! emit {
+                ($d:expr, $off:expr) => {{
+                    let mut o = _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(w_p.add($off)), _mm256_loadu_ps(b_p.add($off)));
+                    if $silu { o = silu_ps_avx2(o); }
+                    if let Some(rr) = $res { let rr: *const f32 = rr; o = _mm256_add_ps(o, _mm256_loadu_ps(rr.add($off))); }
+                    _mm256_storeu_ps(out_p.add($off), o);
+                }};
             }
-            if let Some(rr) = $res {
-                let rr: *const f32 = rr;
-                o0 = _mm256_add_ps(o0, _mm256_loadu_ps(rr)); o1 = _mm256_add_ps(o1, _mm256_loadu_ps(rr.add(8)));
-                o2 = _mm256_add_ps(o2, _mm256_loadu_ps(rr.add(16))); o3 = _mm256_add_ps(o3, _mm256_loadu_ps(rr.add(24)));
-                o4 = _mm256_add_ps(o4, _mm256_loadu_ps(rr.add(32))); o5 = _mm256_add_ps(o5, _mm256_loadu_ps(rr.add(40)));
-            }
-            let out_p: *mut f32 = $out;
-            _mm256_storeu_ps(out_p, o0); _mm256_storeu_ps(out_p.add(8), o1); _mm256_storeu_ps(out_p.add(16), o2);
-            _mm256_storeu_ps(out_p.add(24), o3); _mm256_storeu_ps(out_p.add(32), o4); _mm256_storeu_ps(out_p.add(40), o5);
+            emit!(d0, 0); emit!(d1, 8); emit!(d2, 16); emit!(d3, 24); emit!(d4, 32); emit!(d5, 40);
         }};
     }
 
@@ -1066,8 +1054,6 @@ mod avx2 {
             let y_ptr = y_buf.as_mut_ptr();
             let full6 = (rem / 6) * 6;
             gemm_chunk_panels!(x_ptr, y_ptr, rem, full6, 10usize, D_MODEL, 3, w_base, bp, true, false);
-            let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-            let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
             for r in 0..rem {
                 let yr = y_ptr.add(r * D_MODEL);
                 let hr = hp_all.add((base_t + r) * D_MODEL);
@@ -1075,7 +1061,7 @@ mod avx2 {
                 ln48_store!(
                     _mm256_loadu_ps(yr), _mm256_loadu_ps(yr.add(8)), _mm256_loadu_ps(yr.add(16)),
                     _mm256_loadu_ps(yr.add(24)), _mm256_loadu_ps(yr.add(32)), _mm256_loadu_ps(yr.add(40)),
-                    lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, true, Some(hr), or
+                    wp, lbp, true, Some(hr), or
                 );
             }
             base_t += rem;
@@ -1108,17 +1094,13 @@ mod avx2 {
             let h_ptr = hp_all.add(base_t * D_MODEL);
             let x_ptr = x_buf.as_mut_ptr();
             let m_ptr = m_buf.as_mut_ptr();
-            {
-                let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-                let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)), _mm256_loadu_ps(lbp.add(40)));
-                for r in 0..rem {
-                    let hr = h_ptr.add(r * D_MODEL);
-                    ln48_store!(
-                        _mm256_loadu_ps(hr), _mm256_loadu_ps(hr.add(8)), _mm256_loadu_ps(hr.add(16)),
-                        _mm256_loadu_ps(hr.add(24)), _mm256_loadu_ps(hr.add(32)), _mm256_loadu_ps(hr.add(40)),
-                        lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, false, None::<*const f32>, x_ptr.add(r * D_MODEL)
-                    );
-                }
+            for r in 0..rem {
+                let hr = h_ptr.add(r * D_MODEL);
+                ln48_store!(
+                    _mm256_loadu_ps(hr), _mm256_loadu_ps(hr.add(8)), _mm256_loadu_ps(hr.add(16)),
+                    _mm256_loadu_ps(hr.add(24)), _mm256_loadu_ps(hr.add(32)), _mm256_loadu_ps(hr.add(40)),
+                    wp, lbp, false, None::<*const f32>, x_ptr.add(r * D_MODEL)
+                );
             }
             let full6 = (rem / 6) * 6;
             // Two `HALF_MID=48` passes keep `x + m48 + ff_half = 22.5 KiB` inside both P-core (48K) and E-core (32K) L1D!
@@ -1193,14 +1175,7 @@ mod avx2 {
                     c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
                     c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
                 }
-                ln48_store!(
-                    c0, c1, c2, c3, c4, c5,
-                    _mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)),
-                    _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)),
-                    _mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)),
-                    _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)),
-                    true, None::<*const f32>, h1_ptr.add(c * D_MODEL)
-                );
+                ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
                 for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
                 *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
@@ -1249,9 +1224,6 @@ mod avx2 {
                     r += 1;
                 }
             }
-            let (w0, w1, w2, w3, w4) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)));
-            let (b0, b1, b2, b3, b4) = (_mm256_loadu_ps(lbp), _mm256_loadu_ps(lbp.add(8)), _mm256_loadu_ps(lbp.add(16)), _mm256_loadu_ps(lbp.add(24)), _mm256_loadu_ps(lbp.add(32)));
-            let (hw0, hw1, hw2, hw3, hw4) = (_mm256_loadu_ps(hp), _mm256_loadu_ps(hp.add(8)), _mm256_loadu_ps(hp.add(16)), _mm256_loadu_ps(hp.add(24)), _mm256_loadu_ps(hp.add(32)));
             for r in 0..rem {
                 let yr = y_ptr.add(r * H_D);
                 let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(yr), _mm256_loadu_ps(yr.add(8)), _mm256_loadu_ps(yr.add(16)), _mm256_loadu_ps(yr.add(24)), _mm256_loadu_ps(yr.add(32)));
@@ -1261,11 +1233,11 @@ mod avx2 {
                 vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
                 vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
                 let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
-                let mut acc = _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), w0, b0)), hw0);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), w1, b1)), hw1, acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), w2, b2)), hw2, acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), w3, b3)), hw3, acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), w4, b4)), hw4, acc);
+                let mut acc = _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), _mm256_loadu_ps(wp), _mm256_loadu_ps(lbp))), _mm256_loadu_ps(hp));
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(lbp.add(8)))), _mm256_loadu_ps(hp.add(8)), acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(lbp.add(16)))), _mm256_loadu_ps(hp.add(16)), acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(lbp.add(24)))), _mm256_loadu_ps(hp.add(24)), acc);
+                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(lbp.add(32)))), _mm256_loadu_ps(hp.add(32)), acc);
                 *zp_all.add(base_t + r) = hsum_ps_avx2(acc) + head.bias;
             }
             base_t += rem;
@@ -1277,15 +1249,13 @@ mod avx2 {
         let dim = ln.dim;
         let (xp, yp, wp, bp) = (x.as_ptr(), y.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
         if dim == 48 {
-            let (w0, w1, w2, w3, w4, w5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-            let (b0, b1, b2, b3, b4, b5) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)));
             for t in 0..rows {
                 let off = t * 48;
                 let xr = xp.add(off);
                 ln48_store!(
                     _mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)),
                     _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)), _mm256_loadu_ps(xr.add(40)),
-                    w0, w1, w2, w3, w4, w5, b0, b1, b2, b3, b4, b5, apply_silu, None::<*const f32>, yp.add(off)
+                    wp, bp, apply_silu, None::<*const f32>, yp.add(off)
                 );
             }
             return;
