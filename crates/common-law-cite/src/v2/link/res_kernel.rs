@@ -60,11 +60,15 @@ unsafe impl Send for AlignedF32 {}
 unsafe impl Sync for AlignedF32 {}
 
 impl AlignedF32 {
+    #[inline(always)]
+    fn layout(len: usize) -> std::alloc::Layout {
+        std::alloc::Layout::from_size_align(len * core::mem::size_of::<f32>(), 64).expect("AlignedF32 layout")
+    }
     fn zeros(len: usize) -> Self {
         if len == 0 {
             return Self { ptr: core::ptr::NonNull::dangling(), len: 0 };
         }
-        let layout = std::alloc::Layout::from_size_align(len * core::mem::size_of::<f32>(), 64).expect("AlignedF32 layout");
+        let layout = Self::layout(len);
         let raw = unsafe { std::alloc::alloc_zeroed(layout) as *mut f32 };
         let ptr = core::ptr::NonNull::new(raw).unwrap_or_else(|| std::alloc::handle_alloc_error(layout));
         Self { ptr, len }
@@ -73,10 +77,7 @@ impl AlignedF32 {
 
 impl Drop for AlignedF32 {
     fn drop(&mut self) {
-        if self.len > 0 {
-            let layout = std::alloc::Layout::from_size_align(self.len * core::mem::size_of::<f32>(), 64).unwrap();
-            unsafe { std::alloc::dealloc(self.ptr.as_ptr() as *mut u8, layout) };
-        }
+        if self.len > 0 { unsafe { std::alloc::dealloc(self.ptr.as_ptr() as *mut u8, Self::layout(self.len)) }; }
     }
 }
 
@@ -544,39 +545,29 @@ impl ResKernelScratch {
 fn linear_scalar(x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32], accumulate: bool, apply_silu: bool) {
     let (k_dim, out_dim) = (w.in_dim, w.out_dim);
     let n16 = out_dim / 16;
-    let has_tail8 = (out_dim & 8) != 0;
     let bias = w.bias.as_deref();
-
+    macro_rules! panel_step {
+        ($xr:expr, $yr:expr, $o0:expr, $panel:expr, $w_n:expr) => {{
+            let mut acc = [0.0f32; $w_n];
+            if accumulate { acc.copy_from_slice(&$yr[$o0..$o0 + $w_n]); }
+            if let Some(b) = bias { for j in 0..$w_n { acc[j] += b[$o0 + j]; } }
+            for k in 0..k_dim {
+                let xv = $xr[k];
+                let wp = &$panel[k * $w_n..(k + 1) * $w_n];
+                for j in 0..$w_n { acc[j] += xv * wp[j]; }
+            }
+            if apply_silu { for v in &mut acc { *v = silu_half_scalar(*v); } }
+            $yr[$o0..$o0 + $w_n].copy_from_slice(&acc);
+        }};
+    }
     for t in 0..rows {
         let xr = &x[t * k_dim..(t + 1) * k_dim];
         let yr = &mut y[t * out_dim..(t + 1) * out_dim];
         for p in 0..n16 {
-            let o0 = p * 16;
-            let mut acc = [0.0f32; 16];
-            if accumulate { acc.copy_from_slice(&yr[o0..o0 + 16]); }
-            if let Some(b) = bias { for j in 0..16 { acc[j] += b[o0 + j]; } }
-            let panel = &w.w_packed[p * k_dim * 16..(p + 1) * k_dim * 16];
-            for k in 0..k_dim {
-                let xv = xr[k];
-                let wp = &panel[k * 16..(k + 1) * 16];
-                for j in 0..16 { acc[j] += xv * wp[j]; }
-            }
-            if apply_silu { for v in &mut acc { *v = silu_half_scalar(*v); } }
-            yr[o0..o0 + 16].copy_from_slice(&acc);
+            panel_step!(xr, yr, p * 16, &w.w_packed[p * k_dim * 16..(p + 1) * k_dim * 16], 16);
         }
-        if has_tail8 {
-            let o0 = n16 * 16;
-            let mut acc = [0.0f32; 8];
-            if accumulate { acc.copy_from_slice(&yr[o0..o0 + 8]); }
-            if let Some(b) = bias { for j in 0..8 { acc[j] += b[o0 + j]; } }
-            let panel = &w.w_packed[n16 * k_dim * 16..];
-            for k in 0..k_dim {
-                let xv = xr[k];
-                let wp = &panel[k * 8..(k + 1) * 8];
-                for j in 0..8 { acc[j] += xv * wp[j]; }
-            }
-            if apply_silu { for v in &mut acc { *v = silu_half_scalar(*v); } }
-            yr[o0..o0 + 8].copy_from_slice(&acc);
+        if (out_dim & 8) != 0 {
+            panel_step!(xr, yr, n16 * 16, &w.w_packed[n16 * k_dim * 16..], 8);
         }
     }
 }
@@ -1358,45 +1349,35 @@ mod avx2 {
                 if $cnt > 7 { $m!(7); }
             }};
         }
-        macro_rules! accum_half8_4q {
-            ($a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident,
-             $wb:expr, $vp:expr, $cnt:expr) => {{
-                let wbp: *const f32 = $wb;
-                macro_rules! ov {
-                    ($r:expr) => {{
-                        let vr = $vp.add($r * 144);
-                        let v8 = _mm256_loadu_ps(vr);
-                        let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
-                        let b0 = _mm256_broadcast_ss(&*wbp.add($r));
-                        let b1 = _mm256_broadcast_ss(&*wbp.add(8 + $r));
-                        $a08 = _mm256_fmadd_ps(b0, v8, $a08);
-                        $a18 = _mm256_fmadd_ps(b1, v8, $a18);
-                        $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), v4, $a04_14);
-                        let b2 = _mm256_broadcast_ss(&*wbp.add(16 + $r));
-                        let b3 = _mm256_broadcast_ss(&*wbp.add(24 + $r));
-                        $a28 = _mm256_fmadd_ps(b2, v8, $a28);
-                        $a38 = _mm256_fmadd_ps(b3, v8, $a38);
-                        $a24_34 = _mm256_fmadd_ps(_mm256_blend_ps(b2, b3, 0xF0), v4, $a24_34);
-                    }};
-                }
-                for_cnt8!($cnt, ov);
+        macro_rules! accum_pair {
+            ($a08:ident, $a18:ident, $a04_14:ident, $wbp:expr, $off:expr, $r:expr, $v8:expr, $v4:expr) => {{
+                let b0 = _mm256_broadcast_ss(&*$wbp.add($off + $r));
+                let b1 = _mm256_broadcast_ss(&*$wbp.add($off + 8 + $r));
+                $a08 = _mm256_fmadd_ps(b0, $v8, $a08);
+                $a18 = _mm256_fmadd_ps(b1, $v8, $a18);
+                $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), $v4, $a04_14);
             }};
         }
-        macro_rules! accum_half8_2q {
-            ($a08:ident, $a18:ident, $a04_14:ident, $wb:expr, $vp:expr, $cnt:expr) => {{
+        macro_rules! accum_half8 {
+            (4q, $a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident, $wb:expr, $vp:expr, $cnt:expr) => {{
                 let wbp: *const f32 = $wb;
-                macro_rules! ov2 {
-                    ($r:expr) => {{
-                        let vr = $vp.add($r * 144);
-                        let v8 = _mm256_loadu_ps(vr);
-                        let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
-                        let b0 = _mm256_broadcast_ss(&*wbp.add($r));
-                        let b1 = _mm256_broadcast_ss(&*wbp.add(8 + $r));
-                        $a08 = _mm256_fmadd_ps(b0, v8, $a08);
-                        $a18 = _mm256_fmadd_ps(b1, v8, $a18);
-                        $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), v4, $a04_14);
-                    }};
-                }
+                macro_rules! ov { ($r:expr) => {{
+                    let vr = $vp.add($r * 144);
+                    let v8 = _mm256_loadu_ps(vr);
+                    let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
+                    accum_pair!($a08, $a18, $a04_14, wbp, 0, $r, v8, v4);
+                    accum_pair!($a28, $a38, $a24_34, wbp, 16, $r, v8, v4);
+                }}; }
+                for_cnt8!($cnt, ov);
+            }};
+            (2q, $a08:ident, $a18:ident, $a04_14:ident, $wb:expr, $vp:expr, $cnt:expr) => {{
+                let wbp: *const f32 = $wb;
+                macro_rules! ov2 { ($r:expr) => {{
+                    let vr = $vp.add($r * 144);
+                    let v8 = _mm256_loadu_ps(vr);
+                    let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
+                    accum_pair!($a08, $a18, $a04_14, wbp, 0, $r, v8, v4);
+                }}; }
                 for_cnt8!($cnt, ov2);
             }};
         }
@@ -1422,6 +1403,20 @@ mod avx2 {
                 let (o0, o1) = ($op.add($cs_a * D_MODEL + $q_off), $op.add(($cs_a + 1) * D_MODEL + $q_off));
                 _mm256_storeu_ps(o0, $a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128($a04_14));
                 _mm256_storeu_ps(o1, $a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps($a04_14, 1));
+            }};
+        }
+        macro_rules! store_1q {
+            ($op:expr, $cs_a:expr, $q_off:expr, $a8:expr, $a4:expr) => {{
+                let o0 = $op.add($cs_a * D_MODEL + $q_off);
+                _mm256_storeu_ps(o0, $a8); _mm_storeu_ps(o0.add(8), $a4);
+            }};
+        }
+        macro_rules! load_kt {
+            ($qp:expr, $dst:expr, $cs0:expr, $cnt:expr, $k_off:expr) => {{
+                for b in 0..$cnt {
+                    let kb = $qp.add(($cs0 + b) * 144 + $k_off);
+                    for d in 0..D_HEAD { $dst[d][b] = *kb.add(d); }
+                }
             }};
         }
         macro_rules! store_w {
@@ -1483,10 +1478,7 @@ mod avx2 {
                 }}; }
                 for h in 0..N_HEADS {
                     let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
-                    for b in 0..k {
-                        let kb = qkv_ptr.add((cs + b) * 144 + k_off);
-                        for d in 0..D_HEAD { kt[d][b] = *kb.add(d); }
-                    }
+                    load_kt!(qkv_ptr, kt, cs, k, k_off);
                     let vbase = qkv_ptr.add(cs * 144 + v_off);
                     let mut a = 0usize;
                     while a + 4 <= k {
@@ -1500,13 +1492,12 @@ mod avx2 {
                             s2 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa2.add(d)), vk, s2);
                             s3 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa3.add(d)), vk, s3);
                         }
-                        let (w0, w1, w2, w3) = (sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
                         let mut wbuf = AlignedUninit::<32>::uninit();
                         let wbp = wbuf.as_mut_ptr();
-                        store_w!(wbp, w0, w1, w2, w3);
+                        store_w!(wbp, sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
+                        accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                         a += 4;
@@ -1524,7 +1515,7 @@ mod avx2 {
                         let wbp = wbuf2.as_mut_ptr();
                         store_w!(wbp, sm8!(s0), sm8!(s1));
                         let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_2q!(a08, a18, a04_14, wbp, vbase, k);
+                        accum_half8!(2q, a08, a18, a04_14, wbp, vbase, k);
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         a += 2;
                     }
@@ -1534,8 +1525,7 @@ mod avx2 {
                         for d in 0..D_HEAD { s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), _mm256_loadu_ps(kt[d].as_ptr()), s0); }
                         let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
                         accum_half8_1q!(a8, a4, sm8!(s0), vbase, k);
-                        let o0 = out_ptr.add((cs + a) * D_MODEL + q_off);
-                        _mm256_storeu_ps(o0, a8); _mm_storeu_ps(o0.add(8), a4);
+                        store_1q!(out_ptr, cs + a, q_off, a8, a4);
                         a += 1;
                     }
                 }
@@ -1555,8 +1545,8 @@ mod avx2 {
                 }}; }
                 for h in 0..N_HEADS {
                     let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
-                    for b in 0..8 { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt0[d][b] = *kb.add(d); } }
-                    for b in 8..k { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt1[d][b - 8] = *kb.add(d); } }
+                    load_kt!(qkv_ptr, kt0, cs, 8, k_off);
+                    load_kt!(qkv_ptr, kt1, cs + 8, rem, k_off);
                     let vbase = qkv_ptr.add(cs * 144 + v_off);
                     let mut a = 0usize;
                     while a + 4 <= k {
@@ -1572,15 +1562,14 @@ mod avx2 {
                             let q3 = _mm256_broadcast_ss(&*qa3.add(d)); s30 = _mm256_fmadd_ps(q3, vk0, s30); s31 = _mm256_fmadd_ps(q3, vk1, s31);
                         }
                         let ((w0a, w0b), (w1a, w1b), (w2a, w2b), (w3a, w3b)) = (sm16!(s00, s01), sm16!(s10, s11), sm16!(s20, s21), sm16!(s30, s31));
-                        let mut wa_buf = AlignedUninit::<32>::uninit();
-                        let mut wb_buf = AlignedUninit::<32>::uninit();
+                        let (mut wa_buf, mut wb_buf) = (AlignedUninit::<32>::uninit(), AlignedUninit::<32>::uninit());
                         let (wap, wbp) = (wa_buf.as_mut_ptr(), wb_buf.as_mut_ptr());
                         store_w!(wap, w0a, w1a, w2a, w3a);
                         store_w!(wbp, w0b, w1b, w2b, w3b);
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), rem);
+                        accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
+                        accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), rem);
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                         a += 4;
@@ -1600,8 +1589,8 @@ mod avx2 {
                         store_w!(wap, w0a, w1a);
                         store_w!(wbp, w0b, w1b);
                         let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_2q!(a08, a18, a04_14, wap, vbase, 8);
-                        accum_half8_2q!(a08, a18, a04_14, wbp, vbase.add(8 * 144), rem);
+                        accum_half8!(2q, a08, a18, a04_14, wap, vbase, 8);
+                        accum_half8!(2q, a08, a18, a04_14, wbp, vbase.add(8 * 144), rem);
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         a += 2;
                     }
@@ -1617,8 +1606,7 @@ mod avx2 {
                         let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
                         accum_half8_1q!(a8, a4, wa, vbase, 8);
                         accum_half8_1q!(a8, a4, wb, vbase.add(8 * 144), rem);
-                        let o0 = out_ptr.add((cs + a) * D_MODEL + q_off);
-                        _mm256_storeu_ps(o0, a8); _mm_storeu_ps(o0.add(8), a4);
+                        store_1q!(out_ptr, cs + a, q_off, a8, a4);
                         a += 1;
                     }
                 }
@@ -1651,8 +1639,7 @@ mod avx2 {
                         a8 = _mm256_fmadd_ps(w, _mm256_loadu_ps(vb), a8);
                         a4 = _mm_fmadd_ps(_mm256_castps256_ps128(w), _mm_loadu_ps(vb.add(8)), a4);
                     }
-                    let dst = out_ptr.add((cs + a) * D_MODEL + q_off);
-                    _mm256_storeu_ps(dst, a8); _mm_storeu_ps(dst.add(8), a4);
+                    store_1q!(out_ptr, cs + a, q_off, a8, a4);
                 }
             }
         }
@@ -2011,7 +1998,6 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         if slot.quote_id >= 0 { *scratch.quote_cnt_map.entry(slot.quote_id as u32).or_insert(0) += 1; }
         if slot.pin_run_id > 0 { *scratch.run_cnt_map.entry(slot.pin_run_id).or_insert(0) += 1; }
     }
-    if scratch.para_cnt.is_empty() { scratch.para_cnt.push(0); }
 
     let (mut n_sent, mut n_para, mut n_note, mut n_quote, mut n_term, mut n_run) = (1u32, 1u32, 1u32, 1u32, 1u32, 1u32);
     #[inline(always)]
