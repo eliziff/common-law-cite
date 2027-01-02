@@ -1079,11 +1079,15 @@ fn harvest_lexical_short_forms(
                     if pc.len() >= 4
                         && !is_generic_or_institutional_party(pc)
                         && !is_institutional_office_phrase(pc)
+                        && explicit_title_jur(pc).is_none()
+                        && canonical_jur_id(pc).is_none()
                     {
                         add_phrase(pc, false, 0, a.first_byte);
                         let mut parts = pc.split_whitespace();
                         if let (Some(w1), None) = (parts.next(), parts.next()) {
-                            if w1.len() >= 4 { add_phrase(w1, false, 0, a.first_byte); }
+                            if w1.len() >= 4 && explicit_title_jur(w1).is_none() && canonical_jur_id(w1).is_none() {
+                                add_phrase(w1, false, 0, a.first_byte);
+                            }
                         }
                     }
                 }
@@ -1201,13 +1205,33 @@ fn harvest_lexical_short_forms(
                 }
             }
 
-            // 4. Possessive person name guard (`Fattal's`), `on behalf of <Person>`, and 2-word full person name (`Martin Mullan`)
+            // 4. Corporate/entity/litigant prose guards (any mlen):
+            //    `a subsidiary of Vodafone Group plc`, `The Maybank Islamic statements`, `Archyield was tenant of...`
+            let pre_l = text.get(window_start(text, sp.start as usize, 24)..sp.start as usize).unwrap_or("").trim_end();
+            let post_l = text.get(sp.end as usize..window_end(text, sp.end as usize, 28)).unwrap_or("");
+            let post_trim = post_l.trim_start();
+            if ends_ascii_ci(pre_l, &["subsidiary of", "branch of", "division of", "director of", "employee of", "shareholder of", "assets of"]) {
+                ti += 1; continue;
+            }
+            if end_ti < toks.len() && toks[end_ti].kind == TokKind::Word && !toks[end_ti].has(tf::BLANK_LINE_BEFORE) {
+                let nw = toks[end_ti].slice(text);
+                if matches_ascii_ci(nw, &["plc", "ltd", "limited", "inc", "corp", "berhad", "sdn", "gmbh", "llc", "llp"])
+                    || (ends_ascii_ci(pre_l, &[" the", "\nthe"]) && !toks[end_ti].has(tf::STARTS_UPPER)
+                        && matches_ascii_ci(nw, &["statements", "records", "account", "accounts", "bank", "branch", "hotel", "property", "employees", "staff", "customers", "clients"]))
+                {
+                    ti += 1; continue;
+                }
+            }
+            if starts_ascii_ci(post_trim, &["was tenant", "was the owner", "was employed", "is a company", "owns ", "owned ", "paid ", "signed ", "purchased ", "sold ", "entered into "]) {
+                ti += 1; continue;
+            }
+
+            // 5. Possessive person name guard (`Fattal's`), `on behalf of <Person>`, and 2-word full person name (`Martin Mullan`)
             if mlen == 1 {
                 let tail = text.get(sp.end as usize..window_end(text, sp.end as usize, 6)).unwrap_or("");
                 if tail.starts_with("'s") || tail.starts_with("\u{2019}s") || tail.starts_with("'S") || tail.starts_with("\u{2019}S") {
                     ti += 1; continue;
                 }
-                let pre_l = text.get(window_start(text, sp.start as usize, 20)..sp.start as usize).unwrap_or("").trim_end();
                 if ends_ascii_ci(pre_l, &["behalf of", "against", "arrest of", "death of", "estate of"]) {
                     ti += 1; continue;
                 }
@@ -1255,8 +1279,47 @@ fn is_institutional_office_phrase(s: &str) -> bool {
             b"procurator fiscal",
             b"official receiver",
             b"master of the rolls",
+            b"city council",
+            b"borough council",
+            b"county council",
+            b"district council",
+            b"town council",
+            b"regional council",
+            b"municipal council",
         ],
     )
+}
+
+/// True if a body `Ibid` immediately preceded by a bracketed endnote header (`\n[14]\nIbid.`)
+/// is separated from candidate end `le` by an intervening bracketed endnote (`\n[13]\nThe 1957 Memorandum...`)
+/// whose text is NOT an `Ibid.` itself (meaning `[14] Ibid.` refers to that intervening un-cited note, not `a`).
+fn has_intervening_bracketed_note_block(text: &str, le: u32, sb: u32) -> bool {
+    let Some(pre) = text.get(window_start(text, sb as usize, 16)..sb as usize) else { return false };
+    let pt = pre.trim_end();
+    if !pt.ends_with(']') { return false; }
+    let Some(ob) = pt.rfind('[') else { return false };
+    let inner = &pt[ob + 1..pt.len() - 1];
+    if inner.is_empty() || inner.len() > 4 || !inner.bytes().all(|b| b.is_ascii_digit()) { return false; }
+    let cur_hdr_start = sb as usize - (pre.len() - ob);
+    if (le as usize) >= cur_hdr_start { return false; }
+    let gap = text.get(le as usize..cur_hdr_start).unwrap_or("");
+    // Scan for any `\n[M]\n` / `\n[M] ` header inside `gap` whose body does NOT start with `Ibid`/`Id.`
+    let gb = gap.as_bytes();
+    let mut i = 0usize;
+    while i + 3 < gb.len() {
+        if gb[i] == b'\n' && gb[i + 1] == b'[' {
+            let mut j = i + 2;
+            while j < gb.len() && gb[j].is_ascii_digit() { j += 1; }
+            if j > i + 2 && j - (i + 2) <= 4 && j < gb.len() && gb[j] == b']' {
+                let body = gap[j + 1..].trim_start();
+                if !body.is_empty() && !starts_ascii_ci(body, &["ibid", "id.", "id ", "idem"]) {
+                    return true;
+                }
+            }
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Hard named-reference structural compatibility check (enforced at the root, zero parameters):
@@ -1883,7 +1946,7 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                     } else {
                         if quote_has_prior && !a.in_quote_before(qid, sb) && !is_p1 { continue; }
                         match a.last_prior_byte(sb) {
-                            Some((_, le)) if sb.saturating_sub(le) <= 2_500 => {}
+                            Some((_, le)) if sb.saturating_sub(le) <= 2_500 && !has_intervening_bracketed_note_block(text, le, sb) => {}
                             _ if !is_p1 => continue,
                             _ => {}
                         }
@@ -2433,5 +2496,26 @@ mod tests {
             assert!(!slot.cands.iter().any(|c| c.target == ResidualTarget::Cite(mahmood_id)), "explanatory paren Mahmood hijacked ibid 174: {:?}", slot.cands);
         }
         assert!(!res2.slots.iter().any(|s| s.span.slice(doc2) == "Koon Wing Yee"), "post-span CA Koon Wing Yee matched CFA case");
+
+        // 6. Sovereign names (`Bangladesh`), municipal councils (`Belfast City Council`), corporate/litigant prose
+        //    (`subsidiary of Vodafone Group plc`, `The Maybank Islamic statements`, `Archyield was tenant`),
+        //    and bracketed endnote intervening text (`\n[13]\nThe 1957 Memorandum...\n[14]\nIbid.`)
+        let doc3 = "See Bangladesh vs. Rangamati Food Products, 69 DLR (AD) 432; \
+            Vodafone Group plc v Orange Personal Communication Services Ltd [1997] EMLR 84; \
+            Belfast City Council v Miss Behavin' Ltd [2007] UKHL 19; \
+            Maybank Islamic Berhad v PP [2022] 1 MLRH 144; \
+            Archyield Ltd v Network Rail Infrastructure Ltd [2024] LTS 6.\n\n\
+            The Supreme Court of Bangladesh reviewed a subsidiary of Vodafone Group plc. \
+            Belfast City Council owned the land. The Maybank Islamic statements showed transfers. \
+            Archyield was tenant of the hotel.\n\n\
+            [10]\nSee [2019] HKCFI 867.\n\
+            [13]\nThe 1957 Memorandum, at [9].\n\
+            [14]\nIbid., at [10].";
+        let (_v3, res3) = extract_with_residuals_into(doc3, &opts, &mut scratch);
+        let sp3: Vec<&str> = res3.slots.iter().map(|s| s.span.slice(doc3)).collect();
+        for bad in ["Bangladesh", "Vodafone Group", "Belfast City Council", "Maybank Islamic", "Archyield"] {
+            assert!(!sp3.contains(&bad), "prose entity `{bad}` leaked as bare case citation: {sp3:?}");
+        }
+        assert!(!res3.slots.iter().any(|s| s.form_bucket == 0 && s.span.slice(doc3).contains("10")), "bracketed endnote [14] Ibid jumped across [13] Memorandum");
     }
 }
