@@ -1412,38 +1412,33 @@ mod avx2 {
     pub(super) unsafe fn set_attention_avx2(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
         macro_rules! accum_half8_4q {
             ($a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident,
-             $wa:expr, $wb:expr, $wc:expr, $wd:expr, $vp:expr, $cnt:expr) => {{
-                let (l0, l1, l2, l3) = (
-                    _mm256_permute2f128_ps($wa, $wa, 0x00), _mm256_permute2f128_ps($wb, $wb, 0x00),
-                    _mm256_permute2f128_ps($wc, $wc, 0x00), _mm256_permute2f128_ps($wd, $wd, 0x00),
-                );
+             $wb:expr, $vp:expr, $cnt:expr) => {{
+                let wbp: *const f32 = $wb;
                 macro_rules! ov {
-                    ($s0:expr, $s1:expr, $s2:expr, $s3:expr, $imm:expr, $r:expr) => {{
+                    ($r:expr) => {{
                         let vr = $vp.add($r * 144);
                         let v8 = _mm256_loadu_ps(vr);
                         let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
-                        let b0 = _mm256_shuffle_ps($s0, $s0, $imm); $a08 = _mm256_fmadd_ps(b0, v8, $a08);
-                        let b1 = _mm256_shuffle_ps($s1, $s1, $imm); $a18 = _mm256_fmadd_ps(b1, v8, $a18);
+                        let b0 = _mm256_broadcast_ss(&*wbp.add($r));
+                        let b1 = _mm256_broadcast_ss(&*wbp.add(8 + $r));
+                        $a08 = _mm256_fmadd_ps(b0, v8, $a08);
+                        $a18 = _mm256_fmadd_ps(b1, v8, $a18);
                         $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), v4, $a04_14);
-                        let b2 = _mm256_shuffle_ps($s2, $s2, $imm); $a28 = _mm256_fmadd_ps(b2, v8, $a28);
-                        let b3 = _mm256_shuffle_ps($s3, $s3, $imm); $a38 = _mm256_fmadd_ps(b3, v8, $a38);
+                        let b2 = _mm256_broadcast_ss(&*wbp.add(16 + $r));
+                        let b3 = _mm256_broadcast_ss(&*wbp.add(24 + $r));
+                        $a28 = _mm256_fmadd_ps(b2, v8, $a28);
+                        $a38 = _mm256_fmadd_ps(b3, v8, $a38);
                         $a24_34 = _mm256_fmadd_ps(_mm256_blend_ps(b2, b3, 0xF0), v4, $a24_34);
                     }};
                 }
-                ov!(l0, l1, l2, l3, 0x00, 0);
-                if $cnt > 1 { ov!(l0, l1, l2, l3, 0x55, 1); }
-                if $cnt > 2 { ov!(l0, l1, l2, l3, 0xAA, 2); }
-                if $cnt > 3 { ov!(l0, l1, l2, l3, 0xFF, 3); }
-                if $cnt > 4 {
-                    let (h0, h1, h2, h3) = (
-                        _mm256_permute2f128_ps($wa, $wa, 0x11), _mm256_permute2f128_ps($wb, $wb, 0x11),
-                        _mm256_permute2f128_ps($wc, $wc, 0x11), _mm256_permute2f128_ps($wd, $wd, 0x11),
-                    );
-                    ov!(h0, h1, h2, h3, 0x00, 4);
-                    if $cnt > 5 { ov!(h0, h1, h2, h3, 0x55, 5); }
-                    if $cnt > 6 { ov!(h0, h1, h2, h3, 0xAA, 6); }
-                    if $cnt > 7 { ov!(h0, h1, h2, h3, 0xFF, 7); }
-                }
+                ov!(0);
+                if $cnt > 1 { ov!(1); }
+                if $cnt > 2 { ov!(2); }
+                if $cnt > 3 { ov!(3); }
+                if $cnt > 4 { ov!(4); }
+                if $cnt > 5 { ov!(5); }
+                if $cnt > 6 { ov!(6); }
+                if $cnt > 7 { ov!(7); }
             }};
         }
         macro_rules! accum_half8_1q {
@@ -1542,9 +1537,15 @@ mod avx2 {
                             s3 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa3.add(d)), vk, s3);
                         }
                         let (w0, w1, w2, w3) = (sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
+                        let mut wbuf = AlignedUninit::<32>::uninit();
+                        let wbp = wbuf.as_mut_ptr();
+                        _mm256_store_ps(wbp, w0);
+                        _mm256_store_ps(wbp.add(8), w1);
+                        _mm256_store_ps(wbp.add(16), w2);
+                        _mm256_store_ps(wbp.add(24), w3);
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0, w1, w2, w3, vbase, k);
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
                         let (o0, o1, o2, o3) = (
                             out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
                             out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
@@ -1599,10 +1600,21 @@ mod avx2 {
                             let q3 = _mm256_broadcast_ss(&*qa3.add(d)); s30 = _mm256_fmadd_ps(q3, vk0, s30); s31 = _mm256_fmadd_ps(q3, vk1, s31);
                         }
                         let ((w0a, w0b), (w1a, w1b), (w2a, w2b), (w3a, w3b)) = (sm16!(s00, s01), sm16!(s10, s11), sm16!(s20, s21), sm16!(s30, s31));
+                        let mut wa_buf = AlignedUninit::<32>::uninit();
+                        let mut wb_buf = AlignedUninit::<32>::uninit();
+                        let (wap, wbp) = (wa_buf.as_mut_ptr(), wb_buf.as_mut_ptr());
+                        _mm256_store_ps(wap, w0a);
+                        _mm256_store_ps(wap.add(8), w1a);
+                        _mm256_store_ps(wap.add(16), w2a);
+                        _mm256_store_ps(wap.add(24), w3a);
+                        _mm256_store_ps(wbp, w0b);
+                        _mm256_store_ps(wbp.add(8), w1b);
+                        _mm256_store_ps(wbp.add(16), w2b);
+                        _mm256_store_ps(wbp.add(24), w3b);
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0a, w1a, w2a, w3a, vbase, 8);
-                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, w0b, w1b, w2b, w3b, vbase.add(8 * 144), rem);
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
+                        accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), rem);
                         let (o0, o1, o2, o3) = (
                             out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
                             out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
