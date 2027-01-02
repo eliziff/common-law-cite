@@ -1679,10 +1679,8 @@ mod avx2 {
                 }
                 _mm256_storeu_ps($hd, h0); _mm256_storeu_ps($hd.add(8), h1); _mm256_storeu_ps($hd.add(16), h2);
                 _mm256_storeu_ps($hd.add(24), h3); _mm256_storeu_ps($hd.add(32), h4); _mm256_storeu_ps($hd.add(40), h5);
-                let mut wxc = AlignedUninit::<16>::uninit();
-                let wxc_p = wxc.as_mut_ptr();
-                _mm256_store_ps(wxc_p, x0); _mm256_store_ps(wxc_p.add(8), x1);
-                core::ptr::copy_nonoverlapping(wxc_p, $sr_out.add(5), 13);
+                _mm256_storeu_ps($sr_out.add(5), x0);
+                _mm256_storeu_ps($sr_out.add(13), x1);
                 if HAS_G {
                     *$sr_out.add(18) = g0.clamp(0.0, 4.0) * 0.25;
                     *$sr_out.add(19) = g1.clamp(0.0, 4.0) * 0.25;
@@ -1703,7 +1701,9 @@ mod avx2 {
                 core::ptr::copy_nonoverlapping(hc_p.add(cs * D_MODEL), hd, D_MODEL);
                 *sr_out = k_l1p[1];
                 *sr_out.add(1) = 1.0; *sr_out.add(2) = 1.0; *sr_out.add(3) = 1.0; *sr_out.add(4) = 0.0;
-                core::ptr::copy_nonoverlapping(xs_p.add(cs * 16), sr_out.add(5), 13);
+                let xsp = xs_p.add(cs * 16);
+                _mm256_storeu_ps(sr_out.add(5), _mm256_loadu_ps(xsp));
+                _mm256_storeu_ps(sr_out.add(13), _mm256_loadu_ps(xsp.add(8)));
                 let (g0, g1) = if HAS_G { let r = g_in.add(cs * 10); (*r.add(6) + *r.add(7), *r.add(1) + *r.add(8)) } else { (0.0, 0.0) };
                 *sr_out.add(18) = g0.clamp(0.0, 4.0) * 0.25;
                 *sr_out.add(19) = g1.clamp(0.0, 4.0) * 0.25;
