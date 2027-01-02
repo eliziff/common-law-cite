@@ -1095,9 +1095,11 @@ mod avx2 {
             silu_inplace_8x_avx2::<true>(m_ptr, rem * MID);
             gemm_chunk_panels!(m_ptr, h_ptr, rem, full6, MID, D_MODEL, 3, ff2_w, ff2_b, true, true);
             if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
-                let dst = &mut dst_all[base_t..base_t + rem];
-                let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base_t..base_t + rem]); true } else { false };
-                f32_head_avx2(core::slice::from_raw_parts(h_ptr, rem * D_MODEL), rem, head, dst, accumulate);
+                let dst = dst_all.as_mut_ptr().add(base_t);
+                match s1_opt {
+                    Some(s1) => f32_head_kp48_avx2::<true>(h_ptr, rem, head, s1.as_ptr().add(base_t), dst),
+                    None => f32_head_kp48_avx2::<false>(h_ptr, rem, head, core::ptr::null(), dst),
+                }
             }
             base_t += rem;
         }
@@ -1272,6 +1274,49 @@ mod avx2 {
         }
         if apply_silu {
             silu_inplace_8x_avx2::<false>(yp, rows * D_MODEL);
+        }
+    }
+
+    /// Specialized `kp == 48` head dot with hoisted weights and optional fused `add_src` (`s1`).
+    #[target_feature(enable = "avx2,fma")]
+    unsafe fn f32_head_kp48_avx2<const HAS_ADD: bool>(
+        xp: *const f32,
+        rows: usize,
+        head: &F32Head,
+        add_src: *const f32,
+        yp: *mut f32,
+    ) {
+        debug_assert_eq!(head.in_pad, D_MODEL);
+        let wp = head.weight.as_ptr();
+        let (w0, w1, w2, w3, w4, w5) = (
+            _mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)),
+            _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)),
+        );
+        macro_rules! dot48 { ($p:expr) => {{
+            let mut a = _mm256_mul_ps(_mm256_loadu_ps($p), w0);
+            a = _mm256_fmadd_ps(_mm256_loadu_ps($p.add(8)), w1, a);
+            a = _mm256_fmadd_ps(_mm256_loadu_ps($p.add(16)), w2, a);
+            a = _mm256_fmadd_ps(_mm256_loadu_ps($p.add(24)), w3, a);
+            a = _mm256_fmadd_ps(_mm256_loadu_ps($p.add(32)), w4, a);
+            _mm256_fmadd_ps(_mm256_loadu_ps($p.add(40)), w5, a)
+        }}; }
+        let vb = _mm_set1_ps(head.bias);
+        let mut t = 0usize;
+        while t + 4 <= rows {
+            let x0 = xp.add(t * D_MODEL);
+            let mut r = _mm_add_ps(
+                hsum4_avx2(dot48!(x0), dot48!(x0.add(D_MODEL)), dot48!(x0.add(2 * D_MODEL)), dot48!(x0.add(3 * D_MODEL))),
+                vb,
+            );
+            if HAS_ADD { r = _mm_add_ps(r, _mm_loadu_ps(add_src.add(t))); }
+            _mm_storeu_ps(yp.add(t), r);
+            t += 4;
+        }
+        while t < rows {
+            let mut v = hsum_ps_avx2(dot48!(xp.add(t * D_MODEL))) + head.bias;
+            if HAS_ADD { v += *add_src.add(t); }
+            *yp.add(t) = v;
+            t += 1;
         }
     }
 
