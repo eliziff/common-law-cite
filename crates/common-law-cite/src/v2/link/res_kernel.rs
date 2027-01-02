@@ -500,7 +500,6 @@ pub struct ResKernelScratch {
     n_paras_dense: usize,
     n_terms_dense: usize,
     sent_cnt_vec: Vec<u32>,
-    para_cnt_vec: Vec<u32>,
     note_cnt_map: FxMap<u32, u32>,
     quote_cnt_map: FxMap<u32, u32>,
     run_cnt_map: FxMap<u32, u32>,
@@ -1415,26 +1414,35 @@ mod avx2 {
             }};
         }
         macro_rules! accum_half8 {
-            (4q, $a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident, $wb:expr, $vp:expr, $cnt:expr) => {{
+            ($wb:expr, $vp:expr, $cnt:expr, $(($a8a:ident, $a8b:ident, $a4:ident, $off:expr)),+) => {{
                 let wbp: *const f32 = $wb;
                 macro_rules! ov { ($r:expr) => {{
                     let vr = $vp.add($r * 144);
                     let v8 = _mm256_loadu_ps(vr);
                     let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
-                    accum_pair!($a08, $a18, $a04_14, wbp, 0, $r, v8, v4);
-                    accum_pair!($a28, $a38, $a24_34, wbp, 16, $r, v8, v4);
+                    $(accum_pair!($a8a, $a8b, $a4, wbp, $off, $r, v8, v4);)+
                 }}; }
                 for_cnt8!($cnt, ov);
             }};
-            (2q, $a08:ident, $a18:ident, $a04_14:ident, $wb:expr, $vp:expr, $cnt:expr) => {{
-                let wbp: *const f32 = $wb;
-                macro_rules! ov2 { ($r:expr) => {{
-                    let vr = $vp.add($r * 144);
-                    let v8 = _mm256_loadu_ps(vr);
-                    let v4 = _mm256_broadcast_ps(&*(vr.add(8) as *const __m128));
-                    accum_pair!($a08, $a18, $a04_14, wbp, 0, $r, v8, v4);
-                }}; }
-                for_cnt8!($cnt, ov2);
+        }
+        macro_rules! dot_kt1 {
+            ($kt:expr, [$(($qa:expr, $s:ident)),+]) => {{
+                $(let mut $s = _mm256_setzero_ps();)+
+                for d in 0..D_HEAD {
+                    let vk = _mm256_load_ps($kt.add(d * 8));
+                    $($s = _mm256_fmadd_ps(_mm256_broadcast_ss(&*$qa.add(d)), vk, $s);)+
+                }
+                ($($s),+)
+            }};
+        }
+        macro_rules! dot_kt2 {
+            ($kt0:expr, $kt1:expr, [$(($qa:expr, $sa:ident, $sb:ident)),+]) => {{
+                $(let (mut $sa, mut $sb) = (_mm256_setzero_ps(), _mm256_setzero_ps());)+
+                for d in 0..D_HEAD {
+                    let (vk0, vk1) = (_mm256_load_ps($kt0.add(d * 8)), _mm256_load_ps($kt1.add(d * 8)));
+                    $(let q = _mm256_broadcast_ss(&*$qa.add(d)); $sa = _mm256_fmadd_ps(q, vk0, $sa); $sb = _mm256_fmadd_ps(q, vk1, $sb);)+
+                }
+                ($(($sa, $sb)),+)
             }};
         }
         macro_rules! accum_half8_1q {
@@ -1536,20 +1544,13 @@ mod avx2 {
                     while a + 4 <= k {
                         let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
                         let (qa1, qa2, qa3) = (qa0.add(144), qa0.add(288), qa0.add(432));
-                        let (mut s0, mut s1, mut s2, mut s3) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        for d in 0..D_HEAD {
-                            let vk = _mm256_load_ps(kt.add(d * 8));
-                            s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), vk, s0);
-                            s1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa1.add(d)), vk, s1);
-                            s2 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa2.add(d)), vk, s2);
-                            s3 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa3.add(d)), vk, s3);
-                        }
+                        let (s0, s1, s2, s3) = dot_kt1!(kt, [(qa0, s0), (qa1, s1), (qa2, s2), (qa3, s3)]);
                         let mut wbuf = AlignedUninit::<32>::uninit();
                         let wbp = wbuf.as_mut_ptr();
                         store_w!(wbp, sm8!(s0), sm8!(s1), sm8!(s2), sm8!(s3));
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
+                        accum_half8!(wbp, vbase, k, (a08, a18, a04_14, 0), (a28, a38, a24_34, 16));
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                         a += 4;
@@ -1557,24 +1558,18 @@ mod avx2 {
                     if a + 2 <= k {
                         let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
                         let qa1 = qa0.add(144);
-                        let (mut s0, mut s1) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                        for d in 0..D_HEAD {
-                            let vk = _mm256_load_ps(kt.add(d * 8));
-                            s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), vk, s0);
-                            s1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa1.add(d)), vk, s1);
-                        }
+                        let (s0, s1) = dot_kt1!(kt, [(qa0, s0), (qa1, s1)]);
                         let mut wbuf2 = AlignedUninit::<16>::uninit();
                         let wbp = wbuf2.as_mut_ptr();
                         store_w!(wbp, sm8!(s0), sm8!(s1));
                         let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                        accum_half8!(2q, a08, a18, a04_14, wbp, vbase, k);
+                        accum_half8!(wbp, vbase, k, (a08, a18, a04_14, 0));
                         store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                         a += 2;
                     }
                     while a < k {
                         let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
-                        let mut s0 = _mm256_setzero_ps();
-                        for d in 0..D_HEAD { s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), _mm256_load_ps(kt.add(d * 8)), s0); }
+                        let s0 = dot_kt1!(kt, [(qa0, s0)]);
                         let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
                         accum_half8_1q!(a8, a4, sm8!(s0), vbase, k);
                         store_1q!(out_ptr, cs + a, q_off, a8, a4);
@@ -1609,15 +1604,7 @@ mod avx2 {
                             while a + 4 <= if $full { 16 } else { k } {
                                 let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
                                 let (qa1, qa2, qa3) = (qa0.add(144), qa0.add(288), qa0.add(432));
-                                let (mut s00, mut s01, mut s10, mut s11) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                                let (mut s20, mut s21, mut s30, mut s31) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                                for d in 0..D_HEAD {
-                                    let (vk0, vk1) = (_mm256_load_ps(kt0.add(d * 8)), _mm256_load_ps(kt1.add(d * 8)));
-                                    let q0 = _mm256_broadcast_ss(&*qa0.add(d)); s00 = _mm256_fmadd_ps(q0, vk0, s00); s01 = _mm256_fmadd_ps(q0, vk1, s01);
-                                    let q1 = _mm256_broadcast_ss(&*qa1.add(d)); s10 = _mm256_fmadd_ps(q1, vk0, s10); s11 = _mm256_fmadd_ps(q1, vk1, s11);
-                                    let q2 = _mm256_broadcast_ss(&*qa2.add(d)); s20 = _mm256_fmadd_ps(q2, vk0, s20); s21 = _mm256_fmadd_ps(q2, vk1, s21);
-                                    let q3 = _mm256_broadcast_ss(&*qa3.add(d)); s30 = _mm256_fmadd_ps(q3, vk0, s30); s31 = _mm256_fmadd_ps(q3, vk1, s31);
-                                }
+                                let ((s00, s01), (s10, s11), (s20, s21), (s30, s31)) = dot_kt2!(kt0, kt1, [(qa0, s00, s01), (qa1, s10, s11), (qa2, s20, s21), (qa3, s30, s31)]);
                                 let ((w0a, w0b), (w1a, w1b), (w2a, w2b), (w3a, w3b)) = (sm16!(s00, s01), sm16!(s10, s11), sm16!(s20, s21), sm16!(s30, s31));
                                 let (mut wa_buf, mut wb_buf) = (AlignedUninit::<32>::uninit(), AlignedUninit::<32>::uninit());
                                 let (wap, wbp) = (wa_buf.as_mut_ptr(), wb_buf.as_mut_ptr());
@@ -1625,8 +1612,8 @@ mod avx2 {
                                 store_w!(wbp, w0b, w1b, w2b, w3b);
                                 let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                                 let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                                accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
-                                accum_half8!(4q, a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), $cnt1);
+                                accum_half8!(wap, vbase, 8, (a08, a18, a04_14, 0), (a28, a38, a24_34, 16));
+                                accum_half8!(wbp, vbase.add(8 * 144), $cnt1, (a08, a18, a04_14, 0), (a28, a38, a24_34, 16));
                                 store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                                 store_2q!(out_ptr, cs + a + 2, q_off, a28, a38, a24_34);
                                 a += 4;
@@ -1635,31 +1622,21 @@ mod avx2 {
                                 if a + 2 <= k {
                                     let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
                                     let qa1 = qa0.add(144);
-                                    let (mut s00, mut s01, mut s10, mut s11) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                                    for d in 0..D_HEAD {
-                                        let (vk0, vk1) = (_mm256_load_ps(kt0.add(d * 8)), _mm256_load_ps(kt1.add(d * 8)));
-                                        let q0 = _mm256_broadcast_ss(&*qa0.add(d)); s00 = _mm256_fmadd_ps(q0, vk0, s00); s01 = _mm256_fmadd_ps(q0, vk1, s01);
-                                        let q1 = _mm256_broadcast_ss(&*qa1.add(d)); s10 = _mm256_fmadd_ps(q1, vk0, s10); s11 = _mm256_fmadd_ps(q1, vk1, s11);
-                                    }
+                                    let ((s00, s01), (s10, s11)) = dot_kt2!(kt0, kt1, [(qa0, s00, s01), (qa1, s10, s11)]);
                                     let ((w0a, w0b), (w1a, w1b)) = (sm16!(s00, s01), sm16!(s10, s11));
                                     let (mut wa2, mut wb2) = (AlignedUninit::<16>::uninit(), AlignedUninit::<16>::uninit());
                                     let (wap, wbp) = (wa2.as_mut_ptr(), wb2.as_mut_ptr());
                                     store_w!(wap, w0a, w1a);
                                     store_w!(wbp, w0b, w1b);
                                     let (mut a08, mut a18, mut a04_14) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
-                                    accum_half8!(2q, a08, a18, a04_14, wap, vbase, 8);
-                                    accum_half8!(2q, a08, a18, a04_14, wbp, vbase.add(8 * 144), rem);
+                                    accum_half8!(wap, vbase, 8, (a08, a18, a04_14, 0));
+                                    accum_half8!(wbp, vbase.add(8 * 144), rem, (a08, a18, a04_14, 0));
                                     store_2q!(out_ptr, cs + a, q_off, a08, a18, a04_14);
                                     a += 2;
                                 }
                                 while a < k {
                                     let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
-                                    let (mut sa, mut sb) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-                                    for d in 0..D_HEAD {
-                                        let q0 = _mm256_broadcast_ss(&*qa0.add(d));
-                                        sa = _mm256_fmadd_ps(q0, _mm256_load_ps(kt0.add(d * 8)), sa);
-                                        sb = _mm256_fmadd_ps(q0, _mm256_load_ps(kt1.add(d * 8)), sb);
-                                    }
+                                    let (sa, sb) = dot_kt2!(kt0, kt1, [(qa0, sa, sb)]);
                                     let (wa, wb) = sm16!(sa, sb);
                                     let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
                                     accum_half8_1q!(a8, a4, wa, vbase, 8);
@@ -1968,8 +1945,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         max_term = max_term.max(s.term_id as usize + 1);
     }
     scratch.sent_cnt_vec.clear(); scratch.sent_cnt_vec.resize(max_sent.max(1), 0);
-    scratch.para_cnt_vec.clear(); scratch.para_cnt_vec.resize(max_para.max(1) + 1, 0);
-    scratch.para_id_map.clear(); scratch.para_id_map.resize(max_para.max(1), u32::MAX);
+    scratch.para_id_map.clear(); scratch.para_id_map.resize(max_para.max(1) + 1, u32::MAX);
     scratch.term_id_map.clear(); scratch.term_id_map.resize(max_term.max(1), 0);
 
     clear_fx_map(&mut scratch.note_cnt_map); clear_fx_map(&mut scratch.quote_cnt_map); clear_fx_map(&mut scratch.run_cnt_map);
@@ -1988,7 +1964,6 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         let slot = &doc.slots[scratch.order[i] as usize];
         let (sid, pid, tid) = (slot.sent_id as usize, slot.para_id as usize, slot.term_id as usize);
         scratch.sent_cnt_vec[sid] += 1;
-        scratch.para_cnt_vec[pid] += 1;
         if tid > 0 {
             let mut td = scratch.term_id_map[tid];
             if td == 0 { td = n_td; n_td += 1; scratch.term_id_map[tid] = td; scratch.term_cnt.push(0); }
@@ -2015,7 +1990,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         let (cs, ce) = scratch.slot_ranges[i];
         let pid = slot.para_id as usize;
         let act_sent = scratch.sent_cnt_vec[slot.sent_id as usize] > 1;
-        let act_para = scratch.para_cnt_vec[pid] > 1 || scratch.para_cnt_vec[pid + 1] > 0;
+        let act_para = scratch.para_cnt[scratch.para_dense[i] as usize] > 1 || scratch.para_id_map[pid + 1] != u32::MAX;
         let act_note = slot.note_id >= 0 && (scratch.note_cnt_map.get(&(slot.note_id as u32)).copied().unwrap_or(0) > 1
             || scratch.note_cnt_map.contains_key(&((slot.note_id as u32) + 1)));
         let act_quote = slot.quote_id >= 0 && scratch.quote_cnt_map.get(&(slot.quote_id as u32)).copied().unwrap_or(0) > 1;
@@ -2036,7 +2011,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     for i in 0..n {
         let slot = &doc.slots[scratch.order[i] as usize];
         let (cs, ce) = scratch.slot_ranges[i];
-        let check_pp = slot.para_id > 0 && scratch.para_cnt_vec[slot.para_id as usize - 1] > 0;
+        let check_pp = slot.para_id > 0 && scratch.para_id_map[slot.para_id as usize - 1] != u32::MAX;
         let check_np = slot.note_id >= 1 && scratch.note_cnt_map.contains_key(&((slot.note_id - 1) as u32));
         if !check_pp && !check_np { continue; }
         for c in cs..ce {
@@ -2178,11 +2153,9 @@ fn pool_rank_and_summary(
         let (cs, ce) = slot_ranges[i];
         let k = ce - cs;
         let gi = &mut gate_in[i * 128..(i + 1) * 128];
-        let (hw, sr_out) = {
-            let (_, rest) = gi.split_at_mut(48);
-            let (h_s, s_rest) = rest.split_at_mut(48);
-            (h_s, &mut s_rest[..20])
-        };
+        let (_, rest) = gi.split_at_mut(48);
+        let (hw, s_rest) = rest.split_at_mut(48);
+        let sr_out = &mut s_rest[..20];
         if k == 1 {
             p_rank[cs] = 1.0;
             hw.copy_from_slice(&h_cur[cs * D_MODEL..(cs + 1) * D_MODEL]);
