@@ -1157,13 +1157,13 @@ mod avx2 {
                 }
                 ln48_store!(c0, c1, c2, c3, c4, c5, wp, bp, h1_ptr.add(c * D_MODEL));
                 let xs = xs_ptr.add(c * 16);
-                for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[sc[u]]; }
-                *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
+                for u in 0..12 { *xs.add(u) = cand.feats[sc[u]]; }
+                _mm_storeu_ps(xs.add(12), _mm_set_ss(cand.feats[sc[12]]));
                 *aid_ptr.add(c) = cand.auth_id;
                 total_c = c + 1;
             }
             // Flush SiLU in L1D-hot batches so all 11 SiLU constants stay hoisted across candidates!
-            if total_c - flush_c >= 32 {
+            if total_c - flush_c >= 64 {
                 silu_inplace_8x_avx2::<false>(h1_ptr.add(flush_c * D_MODEL), (total_c - flush_c) * D_MODEL);
                 flush_c = total_c;
             }
