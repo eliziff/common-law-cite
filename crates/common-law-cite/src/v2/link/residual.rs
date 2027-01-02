@@ -137,7 +137,7 @@ struct AuthEntry {
     // Causal occurrence timeline (sorted by byte_start; includes Pass-1 resolved refs with strict zero-self-echo!)
     occ_bytes: Vec<(u32, u32)>,      // (start_byte, end_byte)
     occ_orders: Vec<(u32, u32)>,     // (reading_order, start_byte)
-    occ_notes: Vec<(u32, u32)>,      // (note_idx, start_byte) where cited
+    occ_notes: Vec<(u32, u32, bool)>, // (note_idx, start_byte, is_main_non_paren) where cited
     occ_quotes: Vec<(i32, u32)>,     // (quote_id, start_byte) where cited
     // Observed pinpoints (byte_start, kind, first_num, dotted_major)
     obs_pins: Vec<(u32, PinpointKind, Option<u32>, Option<u32>)>,
@@ -178,11 +178,15 @@ impl AuthEntry {
     }
 
     fn in_note_excl(&self, ni: u32, excl_sb: u32) -> bool {
-        self.occ_notes.iter().any(|&(n, s)| n == ni && s != excl_sb)
+        self.occ_notes.iter().any(|&(n, s, _)| n == ni && s != excl_sb)
     }
 
-    fn in_note_before(&self, ni: u32, pos: u32) -> bool {
-        self.occ_notes.iter().any(|&(n, s)| n == ni && s < pos)
+    fn in_note_main_excl(&self, ni: u32, excl_sb: u32) -> bool {
+        self.occ_notes.iter().any(|&(n, s, main)| n == ni && s != excl_sb && main)
+    }
+
+    fn in_note_main_before(&self, ni: u32, pos: u32) -> bool {
+        self.occ_notes.iter().any(|&(n, s, main)| n == ni && s < pos && main)
     }
 
     fn in_quote_before(&self, qid: i32, pos: u32) -> bool {
@@ -397,6 +401,22 @@ fn is_stopword_low(w: &str) -> bool {
     )
 }
 
+/// True if byte position `sb` sits inside an explanatory parenthetical such as
+/// `(citing X)`, `(quoting Y)`, `(discussing Z)`, `(applying W)`, `(distinguishing V)`.
+/// Under Bluebook/OSCOLA/McGill rules, a nested explanatory parenthetical citation does not
+/// become the antecedent of a subsequent `Ibid.` / `Id.`.
+fn is_in_explanatory_paren(text: &str, sb: u32) -> bool {
+    let pre = text.get(window_start(text, sb as usize, 72)..sb as usize).unwrap_or("");
+    let Some(open) = pre.rfind('(') else { return false };
+    let inner = &pre[open + 1..];
+    if inner.contains(')') || inner.contains('\n') { return false; }
+    let trimmed = inner.trim_start();
+    starts_ascii_ci(trimmed, &[
+        "citing ", "quoting ", "discussing ", "applying ", "distinguishing ",
+        "following ", "referring to ", "comparing ", "see also ", "cited in ", "quoted in ",
+    ])
+}
+
 fn is_short_name_tok(tok: &str) -> bool {
     tok.len() == 2 && tok.as_bytes()[0].is_ascii_uppercase() && tok.as_bytes()[1].is_ascii_lowercase()
         && !matches!(tok, "In" | "Of" | "To" | "At" | "By" | "On" | "Or" | "As" | "An" | "If" | "Re" | "Ex" | "De" | "La" | "Le" | "Du" | "Et" | "El" | "Al" | "No" | "Mr" | "Ms" | "Dr" | "St" | "Jr" | "Sr" | "Co" | "Vs")
@@ -562,11 +582,21 @@ fn build_auth_table(
             let c = &cites[mi as usize];
             if m.authority == Authority::Case && court_tier == 0 {
                 let fs = c.full_span.slice(text);
-                if fs.contains("(CC)") || fs.contains("ZACC") || fs.contains("CC)") || contains_ascii_ci(fs, b"constitutional court") {
+                let pre_c = text.get(window_start(text, c.full_span.start as usize, 40)..c.full_span.start as usize).unwrap_or("");
+                let pre_sent = pre_c.rsplit(['.', ';', '\n']).next().unwrap_or("");
+                if fs.contains("(CC)") || fs.contains("ZACC") || fs.contains("CC)") || fs.contains("HKCFA") || fs.contains("UKSC")
+                    || contains_ascii_ci(fs, b"constitutional court")
+                    || pre_sent.contains("CFA ") || pre_sent.contains("the CFA")
+                {
                     court_tier = 3;
-                } else if fs.contains("(SCA)") || fs.contains("ZASCA") || contains_ascii_ci(fs, b"supreme court of appeal") {
+                } else if fs.contains("(SCA)") || fs.contains("ZASCA") || fs.contains("HKCA") || fs.contains("EWCA")
+                    || contains_ascii_ci(fs, b"supreme court of appeal")
+                    || pre_sent.contains("the CA ") || contains_ascii_ci(pre_sent, b"court of appeal")
+                {
                     court_tier = 2;
-                } else if fs.contains("(HC)") || fs.contains("ZAGPPHC") || fs.contains("ZAWCHC") || fs.contains("ZAFSHC") || fs.contains("ZAKZDHC") || fs.contains("EWHC") {
+                } else if fs.contains("(HC)") || fs.contains("ZAGPPHC") || fs.contains("ZAWCHC") || fs.contains("ZAFSHC")
+                    || fs.contains("ZAKZDHC") || fs.contains("EWHC") || fs.contains("HKCFI")
+                {
                     court_tier = 1;
                 }
             }
@@ -619,7 +649,7 @@ fn build_auth_table(
 
         let mut occ_bytes: Vec<(u32, u32)> = Vec::new();
         let mut occ_orders: Vec<(u32, u32)> = Vec::new();
-        let mut occ_notes: Vec<(u32, u32)> = Vec::new();
+        let mut occ_notes: Vec<(u32, u32, bool)> = Vec::new();
         let mut occ_quotes: Vec<(i32, u32)> = Vec::new();
         let mut obs_pins: Vec<(u32, PinpointKind, Option<u32>, Option<u32>)> = Vec::new();
 
@@ -630,7 +660,7 @@ fn build_auth_table(
             occ_bytes.push((c.full_span.start, c.full_span.end));
             let ord = rs.order_pos.get(mi as usize).copied().unwrap_or(mi);
             occ_orders.push((ord, c.full_span.start));
-            if let Some(ni) = m.note_idx { occ_notes.push((ni, c.full_span.start)); }
+            if let Some(ni) = m.note_idx { occ_notes.push((ni, c.full_span.start, !is_in_explanatory_paren(text, c.full_span.start))); }
             let qid = quote_id_at(c.span.start);
             if qid >= 0 { occ_quotes.push((qid, c.full_span.start)); }
 
@@ -786,7 +816,7 @@ fn build_auth_table(
             journal_start_page: None,
             occ_bytes: vec![(part.span.start, part.span.end)],
             occ_orders: vec![(u32::MAX / 2, part.span.start)],
-            occ_notes: vec![(part.note_idx, part.span.start)],
+            occ_notes: vec![(part.note_idx, part.span.start, !is_in_explanatory_paren(text, part.span.start))],
             occ_quotes: if qid >= 0 { vec![(qid, part.span.start)] } else { Vec::new() },
             obs_pins: Vec::new(),
             explicit_short_hashes,
@@ -812,7 +842,7 @@ fn build_auth_table(
         a.occ_bytes.push((sb_c, c.full_span.end));
         let ord = rs.order_pos.get(ci).copied().unwrap_or(ci as u32);
         a.occ_orders.push((ord, sb_c));
-        if let Some(ni) = m.note_idx { a.occ_notes.push((ni, sb_c)); }
+        if let Some(ni) = m.note_idx { a.occ_notes.push((ni, sb_c, !is_in_explanatory_paren(text, sb_c))); }
         let qid = quote_id_at(c.span.start);
         if qid >= 0 { a.occ_quotes.push((qid, sb_c)); }
         if let Some(&(ps, pl)) = pin_ranges.get(ci) {
@@ -1736,7 +1766,9 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                     })
             })
         ));
-        // Multi-hop consecutive `Ibid`-only footnote chain walk (`83 I.R.C. -> 84..88 Id.`)
+        // Multi-hop consecutive `Ibid`-only footnote chain walk (`83 I.R.C. -> 84..88 Id.`),
+        // ignoring nested explanatory parenthetical citations like `(citing Mahmood (n 40))`,
+        // never walking past dropped/non-ibid notes or notes with non-ref secondary sources (`37 Ibid Mramba`),
         // plus 1-hop-further page-fit fallback for bare `At <page>` (`note_at_ibid`) when prev note is > 30 pp away!
         let ibid_chain_notes: Vec<u32> = if r.form_bucket == 0 {
             if let Some(ni) = r.note_idx {
@@ -1746,7 +1778,14 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                     let Some(pni) = cur else { break };
                     v.push(pni);
                     let p_cites = rs.note_cites.get(pni as usize).map(Vec::as_slice).unwrap_or(&[]);
-                    let all_ibid = !p_cites.is_empty() && p_cites.iter().all(|&pci| meta[pci as usize].dropped || meta[pci as usize].form == Form::Ibid);
+                    let has_live_ibid = p_cites.iter().any(|&pci| !meta[pci as usize].dropped && meta[pci as usize].form == Form::Ibid);
+                    let has_main_non_ibid = p_cites.iter().any(|&pci| {
+                        !meta[pci as usize].dropped
+                            && meta[pci as usize].form != Form::Ibid
+                            && !is_in_explanatory_paren(text, cites[pci as usize].full_span.start)
+                    });
+                    let has_non_ref_part = rs.note_non_ref_parts.get(pni as usize).copied().unwrap_or(0) > 0;
+                    let all_ibid = has_live_ibid && !has_main_non_ibid && !has_non_ref_part;
                     if !all_ibid { break; }
                     cur = rs.prev_note_of.get(pni as usize).copied().flatten();
                 }
@@ -1821,7 +1860,7 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                 continue;
             }
             let is_prior = a.last_prior_byte(sb).is_some()
-                || (r.note_idx.is_some() && a.occ_notes.iter().any(|&(ani, _)| {
+                || (r.note_idx.is_some() && a.occ_notes.iter().any(|&(ani, _, _)| {
                     let mr = rs.note_rank.get(r.note_idx.unwrap() as usize).copied().unwrap_or(u32::MAX);
                     let ar = rs.note_rank.get(ani as usize).copied().unwrap_or(u32::MAX);
                     ar < mr
@@ -1834,11 +1873,12 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             let (mut supra_exact, mut supra_drift) = (false, false);
             match r.form_bucket {
                 // Ibid: strictly adjacent note / multi-hop Ibid chain / same note / immediate body window
+                // (never resolves to a nested explanatory parenthetical `(citing X)`!)
                 0 => {
                     if let Some(ni) = r.note_idx {
-                        let ok_note = a.in_note_before(ni, sb)
-                            || ibid_chain_notes.iter().any(|&pni| a.in_note_excl(pni, sb))
-                            || target_note_idx.is_some_and(|tni| a.in_note_excl(tni, sb));
+                        let ok_note = a.in_note_main_before(ni, sb)
+                            || ibid_chain_notes.iter().any(|&pni| a.in_note_main_excl(pni, sb))
+                            || target_note_idx.is_some_and(|tni| a.in_note_main_excl(tni, sb));
                         if !ok_note && !is_p1 { continue; }
                     } else {
                         if quote_has_prior && !a.in_quote_before(qid, sb) && !is_p1 { continue; }
@@ -1855,7 +1895,7 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                         if a.in_note_excl(tni, sb) {
                             supra_exact = true;
                         } else {
-                            let near = a.occ_notes.iter().any(|&(ani, s)| s != sb && ani.abs_diff(tni) == 1);
+                            let near = a.occ_notes.iter().any(|&(ani, s, _)| s != sb && ani.abs_diff(tni) == 1);
                             if near && is_named_ref {
                                 supra_drift = true;
                             } else if !is_p1 {
@@ -1918,20 +1958,26 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                 if supra_drift && !(exp_s || exact_n || acro || (lex_rec >= 0.65 && unm_prop <= 0.34)) {
                     continue;
                 }
-                // Named case references: if immediate preceding context explicitly names a lower/higher court tier
-                // (`High Court judgment in Ramuhovhi`), reject candidates whose explicit court tag contradicts that tier!
+                // Named case references: if immediate preceding or following clause explicitly names a lower/higher court tier
+                // (`High Court judgment in Ramuhovhi`, `In Koon Wing Yee, the CA concluded`), reject candidates whose
+                // explicit court tag contradicts that tier!
                 if matches!(r.form_bucket, 2 | 4 | 8) && a.authority == Authority::Case && a.court_tier != 0 {
                     let pre_ctx = text.get(window_start(text, sb as usize, 48)..sb as usize).unwrap_or("");
-                    if let Some(last_sent) = pre_ctx.rsplit(['.', ';', '\n']).next() {
-                        let has_hc = contains_ascii_ci(last_sent, b"high court") && !contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"supreme court");
-                        let has_cc = contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"high court");
-                        let has_sca = contains_ascii_ci(last_sent, b"supreme court of appeal") && !contains_ascii_ci(last_sent, b"high court");
-                        if (has_hc && (a.court_tier == 2 || a.court_tier == 3))
-                            || (has_cc && (a.court_tier == 1 || a.court_tier == 2))
-                            || (has_sca && (a.court_tier == 1 || a.court_tier == 3))
-                        {
-                            continue;
-                        }
+                    let post_cl = text.get(eb as usize..window_end(text, eb as usize, 24)).unwrap_or("").split(['.', ';', '\n']).next().unwrap_or("");
+                    let last_sent = pre_ctx.rsplit(['.', ';', '\n']).next().unwrap_or("");
+                    let has_hc = (contains_ascii_ci(last_sent, b"high court") || contains_ascii_ci(post_cl, b"high court"))
+                        && !contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"supreme court");
+                    let has_ca = contains_ascii_ci(last_sent, b"supreme court of appeal")
+                        || contains_ascii_ci(last_sent, b"court of appeal")
+                        || contains_ascii_ci(post_cl, b"court of appeal")
+                        || post_cl.contains("the CA ") || post_cl.ends_with("the CA");
+                    let has_cc = (contains_ascii_ci(last_sent, b"constitutional court") || contains_ascii_ci(last_sent, b"court of final appeal") || last_sent.contains("the CFA") || post_cl.contains("the CFA"))
+                        && !contains_ascii_ci(last_sent, b"high court");
+                    if (has_hc && (a.court_tier == 2 || a.court_tier == 3))
+                        || (has_ca && (a.court_tier == 1 || a.court_tier == 3))
+                        || (has_cc && (a.court_tier == 1 || a.court_tier == 2))
+                    {
+                        continue;
                     }
                 }
             }
@@ -2370,5 +2416,22 @@ mod tests {
         assert!(!pfc.cands.iter().any(|c| c.target == ResidualTarget::Cite(chan_id)), "Chan Shek Him drift leaked into Po Fun Chan: {:?}", pfc.cands);
         // 4. `56 Riley, 573 U.S. at 403.` must NOT emit a bogus `note_at_ibid` on `"at 403"`!
         assert!(!res.slots.iter().any(|s| s.span.slice(&doc) == "at 403" && s.form_bucket == 0), "bogus note_at_ibid after U.S. dot");
+
+        // 5. Explanatory parenthetical `(citing Mahmood (n 40))` never hijacks subsequent `ibid`,
+        //    and post-span court tier `, the CA concluded` prunes `by the CFA in ...` apex case!
+        let doc2 = "The remedy was also considered by the CFA in Koon Wing Yee v Insider Dealing Tribunal [2008] 3 HKLRD 372 (at paragraph 111). \
+            In Koon Wing Yee, the CA concluded that relief followed.\n\n\
+            40 R (Mahmood) v Secretary of State for the Home Department [2001] 1 WLR 840, 847.\n\n\
+            171 Secretary for Security v Sakthevel Prabakar (2004) 7 HKCFAR 187.\n\n\
+            172 ibid [79] (Hartmann J).\n\n\
+            173 ibid [75] (citing Mahmood (n 40)).\n\n\
+            174 ibid [81].";
+        let (view2, res2) = extract_with_residuals_into(doc2, &opts, &mut scratch);
+        let mahmood_id = view2.cites().iter().find(|c| c.span.slice(doc2) == "[2001] 1 WLR 840").expect("Mahmood").id.0;
+        let ib174 = res2.slots.iter().find(|s| s.span.slice(doc2).contains("81"));
+        if let Some(slot) = ib174 {
+            assert!(!slot.cands.iter().any(|c| c.target == ResidualTarget::Cite(mahmood_id)), "explanatory paren Mahmood hijacked ibid 174: {:?}", slot.cands);
+        }
+        assert!(!res2.slots.iter().any(|s| s.span.slice(doc2) == "Koon Wing Yee"), "post-span CA Koon Wing Yee matched CFA case");
     }
 }
