@@ -1032,13 +1032,22 @@ mod avx2 {
             gemm_chunk_panels!(x_ptr, y_ptr, rem, full6, 10usize, D_MODEL, 3, w_base, bp, true, false);
             for r in 0..rem {
                 let yr = y_ptr.add(r * D_MODEL);
-                let hr = hp_all.add((base_t + r) * D_MODEL);
-                let or = op_all.add((base_t + r) * D_MODEL);
                 ln48_store!(
-                    _mm256_loadu_ps(yr), _mm256_loadu_ps(yr.add(8)), _mm256_loadu_ps(yr.add(16)),
-                    _mm256_loadu_ps(yr.add(24)), _mm256_loadu_ps(yr.add(32)), _mm256_loadu_ps(yr.add(40)),
-                    wp, lbp, true, Some(hr), or
+                    _mm256_load_ps(yr), _mm256_load_ps(yr.add(8)), _mm256_load_ps(yr.add(16)),
+                    _mm256_load_ps(yr.add(24)), _mm256_load_ps(yr.add(32)), _mm256_load_ps(yr.add(40)),
+                    wp, lbp, false, None::<*const f32>, yr
                 );
+            }
+            let (hr, or) = (hp_all.add(base_t * D_MODEL), op_all.add(base_t * D_MODEL));
+            let total = rem * D_MODEL;
+            debug_assert!(total % 16 == 0);
+            let mut i = 0usize;
+            while i < total {
+                let a = silu_ps_avx2(_mm256_load_ps(y_ptr.add(i)));
+                let b = silu_ps_avx2(_mm256_load_ps(y_ptr.add(i + 8)));
+                _mm256_storeu_ps(or.add(i), _mm256_add_ps(a, _mm256_loadu_ps(hr.add(i))));
+                _mm256_storeu_ps(or.add(i + 8), _mm256_add_ps(b, _mm256_loadu_ps(hr.add(i + 8))));
+                i += 16;
             }
             base_t += rem;
         }
