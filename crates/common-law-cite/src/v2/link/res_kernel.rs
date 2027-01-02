@@ -1110,15 +1110,14 @@ mod avx2 {
         }
     }
 
-    /// Chunked (`FFN_CHUNK=36`) fused `ln2 -> ff1(48->96) -> SiLU -> ff2(96->48) + h`,
-    /// keeping `silu` outside `gemm_tile16!` to eliminate 12-acc register spills in `ff1`,
-    /// and optionally fusing `sr = s1 + rank_head2(h)` while `h` is hot in L1D!
+    /// Chunked (`FFN_CHUNK=36`, empirical L1D optimum) fused `ln2 -> ff1(48->96) -> SiLU -> ff2(96->48) + h`,
+    /// and optionally fusing `rank_head1`/`rank_head2` while `h` is hot in L1D!
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn ffn_fused_avx2(
         h: &mut [f32],
         rows: usize,
         blk: &SetAttnWeights,
-        mut rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
+        mut rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
     ) {
         const MID: usize = 2 * D_MODEL;
         let mut x_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
@@ -1184,10 +1183,10 @@ mod avx2 {
                     gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, [0]);
                 }
             }
-            if let Some((head, s1, ref mut sr)) = rank_head {
-                let dst = &mut sr[base_t..base_t + rem];
-                dst.copy_from_slice(&s1[base_t..base_t + rem]);
-                f32_head_avx2(core::slice::from_raw_parts(h_ptr, rem * D_MODEL), rem, head, dst, true);
+            if let Some((head, s1_opt, ref mut dst_all)) = rank_head {
+                let dst = &mut dst_all[base_t..base_t + rem];
+                let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base_t..base_t + rem]); true } else { false };
+                f32_head_avx2(core::slice::from_raw_parts(h_ptr, rem * D_MODEL), rem, head, dst, accumulate);
             }
             base_t += rem;
         }
@@ -1777,7 +1776,7 @@ fn run_ffn_fused(
     h: &mut [f32],
     rows: usize,
     blk: &SetAttnWeights,
-    rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
+    rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
 ) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     if avx { unsafe { avx2::ffn_fused_avx2(h, rows, blk, rank_head) }; return; }
@@ -1792,10 +1791,10 @@ fn run_ffn_fused(
         layernorm_scalar(hs, rem, &blk.ln2, &mut x_buf[..rem * D_MODEL], false, None);
         linear_scalar(&x_buf[..rem * D_MODEL], rem, &blk.ff1, &mut m_buf[..rem * 2 * D_MODEL], false, true);
         linear_scalar(&m_buf[..rem * 2 * D_MODEL], rem, &blk.ff2, hs, true, false);
-        if let Some((head, s1, ref mut sr)) = rh {
-            let dst = &mut sr[base..base + rem];
-            dst.copy_from_slice(&s1[base..base + rem]);
-            f32_head_scalar(hs, rem, head, dst, true);
+        if let Some((head, s1_opt, ref mut dst_all)) = rh {
+            let dst = &mut dst_all[base..base + rem];
+            let accumulate = if let Some(s1) = s1_opt { dst.copy_from_slice(&s1[base..base + rem]); true } else { false };
+            f32_head_scalar(hs, rem, head, dst, accumulate);
         }
         base += rem;
     }
@@ -1811,7 +1810,7 @@ fn run_set_attn_block<const PROFILED: bool>(
     m: usize,
     m1_end: usize,
     slot_ranges: &[(usize, usize)],
-    rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
+    rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
     {
@@ -2331,16 +2330,15 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad);
     });
 
-    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN)
+    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN + rank_head1)
     run_set_attn_block::<PROFILED>(
         avx, &weights.block1, &mut scratch.h1, m, scratch.m1_end, &scratch.slot_ranges,
-        None, prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
+        Some((&weights.rank_head1, None, &mut scratch.s1)),
+        prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
     );
 
-    // 5. rank_head1 + initial pool + gate_pre
+    // 5. initial pool + gate_pre
     tick!(pool_init, {
-        run_f32_head(avx, &scratch.h1, m, &weights.rank_head1, &mut scratch.s1, false);
-        scratch.sr.copy_from_slice(&scratch.s1);
         pool_rank_and_summary(
             avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
             &scratch.s1, &scratch.h1, None, &mut scratch.p_rank, &mut scratch.h_win, &mut scratch.summ,
@@ -2370,7 +2368,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         });
         run_set_attn_block::<PROFILED>(
             avx, &weights.block2, &mut scratch.h_cur, m, scratch.m1_end, &scratch.slot_ranges,
-            Some((&weights.rank_head2, &scratch.s1, &mut scratch.sr)),
+            Some((&weights.rank_head2, Some(&scratch.s1), &mut scratch.sr)),
             prof.as_deref_mut().map(|p| (&mut p.b2_gemm, &mut p.b2_attn)),
         );
         tick!(pool_gate, {
