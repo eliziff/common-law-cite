@@ -1670,15 +1670,16 @@ mod avx2 {
 
     /// Fused per-slot softmax + weighted pool (`h_win`, `w_xc`, optional `w_gc`) across all `n` slots,
     /// keeping `k <= 16` weights on stack (zero `sr -> p_rank` copy, zero `p_rank` reload, and skipping
-    /// dead `p_rank` writes on the final hop when `WRITE_P == false`).
+    /// dead `p_rank` writes on the final hop when `!write_p_rank`).
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn pool_rank_and_summary_avx2<const HAS_G: bool, const WRITE_P: bool>(
+    pub(super) unsafe fn pool_rank_and_summary_avx2<const HAS_G: bool>(
         n: usize,
         slot_ranges: &[(usize, usize)],
         xc_sel_pad: &[f32],
         sr: &[f32],
         h_cur: &[f32],
         g_in: *const f32,
+        write_p_rank: bool,
         p_rank: &mut [f32],
         gate_in: &mut [f32],
         k_l1p: &[f32; 17],
@@ -1738,7 +1739,7 @@ mod avx2 {
             let hd = gi_p.add(i * 128 + 48);
             let sr_out = hd.add(48);
             if k == 1 {
-                if WRITE_P { *pr_p.add(cs) = 1.0; }
+                if write_p_rank { *pr_p.add(cs) = 1.0; }
                 core::ptr::copy_nonoverlapping(hc_p.add(cs * D_MODEL), hd, D_MODEL);
                 *sr_out = k_l1p[1];
                 *sr_out.add(1) = 1.0; *sr_out.add(2) = 1.0; *sr_out.add(3) = 1.0; *sr_out.add(4) = 0.0;
@@ -1757,7 +1758,7 @@ mod avx2 {
                 let p_hi = denom.recip();
                 let p_lo = 1.0 - p_hi;
                 let w2 = if diff >= 0.0 { [p_hi, p_lo] } else { [p_lo, p_hi] };
-                if WRITE_P { *pr_p.add(cs) = w2[0]; *pr_p.add(cs + 1) = w2[1]; }
+                if write_p_rank { *pr_p.add(cs) = w2[0]; *pr_p.add(cs + 1) = w2[1]; }
                 let ent2 = if p_lo >= 1e-7 { denom.ln() + p_lo * ad }
                     else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
                 accum_ptr!(w2.as_ptr(), cs, 2usize, hd, sr_out);
@@ -1784,7 +1785,7 @@ mod avx2 {
                     let inv0 = d0.recip();
                     let w = _mm256_mul_ps(e, _mm256_set1_ps(inv0));
                     _mm256_store_ps(wb, w);
-                    if WRITE_P {
+                    if write_p_rank {
                         let mut tmp = [0.0f32; 8];
                         _mm256_storeu_ps(tmp.as_mut_ptr(), w);
                         for j in 0..k { *pr_p.add(cs + j) = tmp[j]; }
@@ -1807,7 +1808,7 @@ mod avx2 {
                     let (w0, w1) = (_mm256_mul_ps(e0, vinv), _mm256_mul_ps(e1, vinv));
                     _mm256_store_ps(wb, w0);
                     _mm256_store_ps(wb.add(8), w1);
-                    if WRITE_P {
+                    if write_p_rank {
                         _mm256_storeu_ps(pr_p.add(cs), w0);
                         if rem == 8 {
                             _mm256_storeu_ps(pr_p.add(cs + 8), w1);
@@ -2445,10 +2446,9 @@ fn pool_rank_and_summary(
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     if avx {
         unsafe {
-            match (g_in, write_p_rank) {
-                (Some(gp), true) => avx2::pool_rank_and_summary_avx2::<true, true>(n, slot_ranges, xc_sel_pad, sr, h_cur, gp.as_ptr(), p_rank, gate_in, k_l1p, k_iln),
-                (Some(gp), false) => avx2::pool_rank_and_summary_avx2::<true, false>(n, slot_ranges, xc_sel_pad, sr, h_cur, gp.as_ptr(), p_rank, gate_in, k_l1p, k_iln),
-                (None, _) => avx2::pool_rank_and_summary_avx2::<false, true>(n, slot_ranges, xc_sel_pad, sr, h_cur, core::ptr::null(), p_rank, gate_in, k_l1p, k_iln),
+            match g_in {
+                Some(gp) => avx2::pool_rank_and_summary_avx2::<true>(n, slot_ranges, xc_sel_pad, sr, h_cur, gp.as_ptr(), write_p_rank, p_rank, gate_in, k_l1p, k_iln),
+                None => avx2::pool_rank_and_summary_avx2::<false>(n, slot_ranges, xc_sel_pad, sr, h_cur, core::ptr::null(), true, p_rank, gate_in, k_l1p, k_iln),
             }
         }
         return;
