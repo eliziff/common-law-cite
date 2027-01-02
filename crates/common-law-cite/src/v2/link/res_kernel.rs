@@ -29,6 +29,26 @@ const XC_SEL_LEN: usize = 13;
 const LN_EPS: f32 = 1e-5;
 const M_BLK: usize = 48;
 const FFN_CHUNK: usize = 36;
+const QKV_CAP: usize = 64;
+
+#[repr(C, align(32))]
+struct AlignedUninit<const N: usize>([core::mem::MaybeUninit<f32>; N]);
+
+impl<const N: usize> AlignedUninit<N> {
+    #[inline(always)]
+    fn uninit() -> Self {
+        Self([core::mem::MaybeUninit::uninit(); N])
+    }
+    #[inline(always)]
+    unsafe fn as_mut_slice(&mut self, len: usize) -> &mut [f32] {
+        debug_assert!(len <= N);
+        core::slice::from_raw_parts_mut(self.0.as_mut_ptr() as *mut f32, len)
+    }
+    #[inline(always)]
+    fn as_mut_ptr(&mut self) -> *mut f32 {
+        self.0.as_mut_ptr() as *mut f32
+    }
+}
 
 #[inline(always)]
 const fn pad8(n: usize) -> usize {
@@ -407,9 +427,6 @@ pub struct ResKernelScratch {
     hm: Vec<f32>,
     hm_tmp: Vec<f32>,
     xc_sel_pad: Vec<f32>, // [M, 16] contiguous summary columns (0..13 used, 13..16 zero)
-    ln_tmp: Vec<f32>,
-    qkv: Vec<f32>,
-    attn_out: Vec<f32>,
     h1: Vec<f32>,
     h_cur: Vec<f32>,
     g_in: Vec<f32>,
@@ -615,7 +632,7 @@ mod avx2 {
     #[cfg(target_arch = "x86_64")]
     use std::arch::x86_64::*;
 
-    use super::{F32Head, KMajor48, LayerNorm, PackedLinear, SetAttnWeights, D_HEAD, D_MODEL, FFN_CHUNK, LN_EPS, M_BLK, N_HEADS};
+    use super::{AlignedUninit, F32Head, KMajor48, LayerNorm, PackedLinear, SetAttnWeights, D_HEAD, D_MODEL, FFN_CHUNK, LN_EPS, M_BLK, N_HEADS};
 
     const LOG2E: f32 = core::f32::consts::LOG2_E;
     const TAIL_MASK8: [[i32; 8]; 9] = [
@@ -629,20 +646,6 @@ mod avx2 {
         [-1, -1, -1, -1, -1, -1, -1, 0],
         [-1, -1, -1, -1, -1, -1, -1, -1],
     ];
-
-    #[repr(C, align(32))]
-    struct AlignedUninit<const N: usize>([core::mem::MaybeUninit<f32>; N]);
-
-    impl<const N: usize> AlignedUninit<N> {
-        #[inline(always)]
-        fn uninit() -> Self {
-            Self([core::mem::MaybeUninit::uninit(); N])
-        }
-        #[inline(always)]
-        fn as_mut_ptr(&mut self) -> *mut f32 {
-            self.0.as_mut_ptr() as *mut f32
-        }
-    }
 
     /// Fast full-accuracy `2^t` via round-to-nearest + degree-5 minimax polynomial on `[-0.5, 0.5]`.
     /// Max relative error `< 1.1e-7`.
@@ -1734,8 +1737,8 @@ fn run_ffn_fused(
 }
 
 /// `SetAttentionBlock` exploiting exact `k == 1` contiguous partitioning (`W_ov = W_proj @ W_v`),
-/// `M_BLK=72` panel-outer GEMMs, vectorized `K^T` transpose, zero-stall in-register `w` shuffle attention,
-/// and L1D-resident fused FFN (optionally fused with `rank_head2`).
+/// L1/L2-resident slot-grouped `ln1 -> qkv -> attn -> proj` chunking (`<=64` rows, zero `qkv`/`attn_out`
+/// scratch buffers!), zero-stall packed-tail 4-query attention, and L1D-resident fused FFN.
 fn run_set_attn_block<const PROFILED: bool>(
     avx: bool,
     blk: &SetAttnWeights,
@@ -1743,37 +1746,73 @@ fn run_set_attn_block<const PROFILED: bool>(
     m: usize,
     m1_end: usize,
     slot_ranges: &[(usize, usize)],
-    ln_tmp: &mut [f32],
-    qkv: &mut [f32],
-    attn_out: &mut [f32],
     rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
-    let m2 = m - m1_end;
-    let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-    run_layernorm(avx, h, m, &blk.ln1, ln_tmp, false);
-    if m1_end > 0 {
-        run_linear(avx, &ln_tmp[..m1_end * D_MODEL], m1_end, &blk.w_ov, &mut h[..m1_end * D_MODEL], true);
-    }
-    if m2 > 0 {
-        run_linear(avx, &ln_tmp[m1_end * D_MODEL..m * D_MODEL], m2, &blk.qkv, &mut qkv[..m2 * 3 * D_MODEL], false);
-    }
-    if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+    let mut ln_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
+    let mut qkv_buf = AlignedUninit::<{ QKV_CAP * 3 * D_MODEL }>::uninit();
+    let mut attn_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
 
-    if m2 > 0 {
+    // 1. `k == 1` partition: chunked L1D-resident `ln1 -> w_ov` (zero attention!)
+    if m1_end > 0 {
+        let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+        let mut base = 0usize;
+        while base < m1_end {
+            let rem = (m1_end - base).min(QKV_CAP);
+            let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
+            let ln_s = unsafe { ln_buf.as_mut_slice(rem * D_MODEL) };
+            run_layernorm(avx, hs, rem, &blk.ln1, ln_s, false);
+            run_linear(avx, ln_s, rem, &blk.w_ov, hs, true);
+            base += rem;
+        }
+        if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+    }
+
+    // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP` keep `ln1`, `qkv`, and `attn_out` hot in L1/L2!
+    let mut si = m1_end;
+    let ns = slot_ranges.len();
+    let (mut ln_cold, mut qkv_cold, mut attn_cold) = (Vec::new(), Vec::new(), Vec::new());
+    while si < ns {
+        let cs0 = slot_ranges[si].0;
+        let mut sj = si + 1;
+        while sj < ns && slot_ranges[sj].1 - cs0 <= QKV_CAP { sj += 1; }
+        let rows = slot_ranges[sj - 1].1 - cs0;
+        let hs = &mut h[cs0 * D_MODEL..(cs0 + rows) * D_MODEL];
+        let (ln_s, qkv_s, attn_s) = if rows <= QKV_CAP {
+            unsafe {
+                (
+                    ln_buf.as_mut_slice(rows * D_MODEL),
+                    qkv_buf.as_mut_slice(rows * 3 * D_MODEL),
+                    attn_buf.as_mut_slice(rows * D_MODEL),
+                )
+            }
+        } else {
+            ln_cold.resize(rows * D_MODEL, 0.0);
+            qkv_cold.resize(rows * 3 * D_MODEL, 0.0);
+            attn_cold.resize(rows * D_MODEL, 0.0);
+            (&mut ln_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL], &mut attn_cold[..rows * D_MODEL])
+        };
+
+        let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+        run_layernorm(avx, hs, rows, &blk.ln1, ln_s, false);
+        run_linear(avx, ln_s, rows, &blk.qkv, qkv_s, false);
+        if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+
         let t1 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_set_attention(avx, &qkv[..m2 * 3 * D_MODEL], &slot_ranges[m1_end..], m1_end, &mut attn_out[..m2 * D_MODEL]);
+        run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, attn_s);
         if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
 
         let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_linear(avx, &attn_out[..m2 * D_MODEL], m2, &blk.proj, &mut h[m1_end * D_MODEL..m * D_MODEL], true);
-        run_ffn_fused(avx, h, m, blk, rank_head);
+        run_linear(avx, attn_s, rows, &blk.proj, hs, true);
         if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
-    } else {
-        let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_ffn_fused(avx, h, m, blk, rank_head);
-        if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+
+        si = sj;
     }
+
+    // 3. Full-doc L1D-resident fused FFN (no slot-boundary fragmentation!)
+    let t3 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+    run_ffn_fused(avx, h, m, blk, rank_head);
+    if let (Some(t), Some((tg, _))) = (t3, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -2177,16 +2216,12 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     }
 
     let avx = use_avx2(mode);
-    let m2 = m - scratch.m1_end;
 
     scratch.id_e.resize(n * 10, 0.0);
     scratch.m_in.resize(n * 42, 0.0);
     scratch.hm.resize(n * D_MODEL, 0.0);
     scratch.hm_tmp.resize(n * D_MODEL, 0.0);
     scratch.xc_sel_pad.resize(m * 16, 0.0);
-    scratch.ln_tmp.resize(m * D_MODEL, 0.0);
-    scratch.qkv.resize(m2.max(1) * 3 * D_MODEL, 0.0);
-    scratch.attn_out.resize(m2.max(1) * D_MODEL, 0.0);
     scratch.h1.resize(m * D_MODEL, 0.0);
     scratch.h_cur.resize(m * D_MODEL, 0.0);
     scratch.g_in.resize(m * 10, 0.0);
@@ -2257,11 +2292,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         }
     });
 
-    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses M_BLK=72 + vectorized K^T + fused FFN)
+    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN)
     run_set_attn_block::<PROFILED>(
         avx, &weights.block1, &mut scratch.h1, m, scratch.m1_end, &scratch.slot_ranges,
-        &mut scratch.ln_tmp, &mut scratch.qkv, &mut scratch.attn_out, None,
-        prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
+        None, prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
     );
 
     // 5. rank_head1 + initial pool + gate_pre
@@ -2299,18 +2333,19 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                     avx2::g_proj_fused_avx2(&scratch.g_in, &scratch.h1, m, &weights.g_proj_0, &weights.g_proj_ln, &mut scratch.h_cur);
                 }
             } else {
-                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut scratch.ln_tmp, false, false);
-                layernorm_scalar(&scratch.ln_tmp, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
+                let mut ln_s = vec![0.0f32; m * D_MODEL];
+                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut ln_s, false, false);
+                layernorm_scalar(&ln_s, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
             }
             #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             {
-                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut scratch.ln_tmp, false, false);
-                layernorm_scalar(&scratch.ln_tmp, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
+                let mut ln_s = vec![0.0f32; m * D_MODEL];
+                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut ln_s, false, false);
+                layernorm_scalar(&ln_s, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
             }
         });
         run_set_attn_block::<PROFILED>(
             avx, &weights.block2, &mut scratch.h_cur, m, scratch.m1_end, &scratch.slot_ranges,
-            &mut scratch.ln_tmp, &mut scratch.qkv, &mut scratch.attn_out,
             Some((&weights.rank_head2, &scratch.s1, &mut scratch.sr)),
             prof.as_deref_mut().map(|p| (&mut p.b2_gemm, &mut p.b2_attn)),
         );
