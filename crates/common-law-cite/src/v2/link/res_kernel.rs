@@ -493,7 +493,8 @@ pub struct ResKernelScratch {
     p_g: Vec<f32>,
     z_g: Vec<f32>,
     gate_in: Vec<f32>,
-    g_idx: Vec<[u32; 8]>,
+    g_idx: Vec<[u16; 8]>,
+    g_idx_wide: Vec<[u32; 8]>,
     g_n_pairs: [usize; 6],
     para_dense: Vec<u32>,
     term_dense: Vec<u32>,
@@ -511,12 +512,7 @@ pub struct ResKernelScratch {
     run_map: FxMap<u64, u32>,
     para_id_map: Vec<u32>,
     term_id_map: Vec<u32>,
-    t_sent: Vec<f32>,
-    t_para: Vec<f32>,
-    t_note: Vec<f32>,
-    t_quote: Vec<f32>,
-    t_term: Vec<f32>,
-    t_run: Vec<f32>,
+    g_tab: Vec<f32>,
     doc_tot: Vec<f32>,
     para_slot_tot: Vec<f32>,
     para_cnt: Vec<u32>,
@@ -1914,7 +1910,35 @@ fn run_set_attn_block<const PROFILED: bool>(
 // Multiplicity-Pruned Document-Graph Indexing, LOO Pooling & Forward Pass
 // ---------------------------------------------------------------------------
 
+trait GraphIdx: Copy + Default {
+    fn from_u32(v: u32) -> Self;
+    fn as_usize(self) -> usize;
+    fn nz(self) -> bool;
+}
+impl GraphIdx for u16 {
+    #[inline(always)] fn from_u32(v: u32) -> Self { v as u16 }
+    #[inline(always)] fn as_usize(self) -> usize { usize::from(self) }
+    #[inline(always)] fn nz(self) -> bool { self != 0 }
+}
+impl GraphIdx for u32 {
+    #[inline(always)] fn from_u32(v: u32) -> Self { v }
+    #[inline(always)] fn as_usize(self) -> usize { self as usize }
+    #[inline(always)] fn nz(self) -> bool { self != 0 }
+}
+
 fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernelScratch) {
+    if m < u16::MAX as usize {
+        let mut buf = core::mem::take(&mut scratch.g_idx);
+        precompute_graph_indices_impl(doc, m, scratch, &mut buf);
+        scratch.g_idx = buf;
+    } else {
+        let mut buf = core::mem::take(&mut scratch.g_idx_wide);
+        precompute_graph_indices_impl(doc, m, scratch, &mut buf);
+        scratch.g_idx_wide = buf;
+    }
+}
+
+fn precompute_graph_indices_impl<T: GraphIdx>(doc: &ResidualDoc, m: usize, scratch: &mut ResKernelScratch, g_idx: &mut Vec<[T; 8]>) {
     let mut max_sent = doc.n_sents as usize;
     let mut max_para = doc.n_paras as usize;
     let mut max_term = doc.n_terms as usize;
@@ -1936,7 +1960,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     scratch.term_dense.clear(); scratch.term_dense.resize(n, 0);
     scratch.para_cnt.clear();
     scratch.term_cnt.clear(); scratch.term_cnt.push(0);
-    scratch.g_idx.clear(); scratch.g_idx.resize(m, [0u32; 8]);
+    g_idx.clear(); g_idx.resize(m, [T::default(); 8]);
 
     let (mut n_pd, mut n_td) = (0u32, 1u32);
     for i in 0..n {
@@ -1978,13 +2002,13 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         if !(act_sent || act_para || act_note || act_quote || act_term || act_run) { continue; }
         for c in cs..ce {
             let aid = scratch.auth_ids[c];
-            let gi = &mut scratch.g_idx[c];
-            if act_sent { gi[0] = intern(&mut scratch.sent_map, &mut n_sent, pack_pair(slot.sent_id, aid)); }
-            if act_para { gi[1] = intern(&mut scratch.para_map, &mut n_para, pack_pair(slot.para_id, aid)); }
-            if act_note { gi[3] = intern(&mut scratch.note_map, &mut n_note, pack_pair(slot.note_id as u32, aid)); }
-            if act_quote { gi[5] = intern(&mut scratch.quote_map, &mut n_quote, pack_pair(slot.quote_id as u32, aid)); }
-            if act_term { gi[6] = intern(&mut scratch.term_map, &mut n_term, pack_pair(slot.term_id, aid)); }
-            if act_run { gi[7] = intern(&mut scratch.run_map, &mut n_run, pack_pair(slot.pin_run_id, aid)); }
+            let gi = &mut g_idx[c];
+            if act_sent { gi[0] = T::from_u32(intern(&mut scratch.sent_map, &mut n_sent, pack_pair(slot.sent_id, aid))); }
+            if act_para { gi[1] = T::from_u32(intern(&mut scratch.para_map, &mut n_para, pack_pair(slot.para_id, aid))); }
+            if act_note { gi[3] = T::from_u32(intern(&mut scratch.note_map, &mut n_note, pack_pair(slot.note_id as u32, aid))); }
+            if act_quote { gi[5] = T::from_u32(intern(&mut scratch.quote_map, &mut n_quote, pack_pair(slot.quote_id as u32, aid))); }
+            if act_term { gi[6] = T::from_u32(intern(&mut scratch.term_map, &mut n_term, pack_pair(slot.term_id, aid))); }
+            if act_run { gi[7] = T::from_u32(intern(&mut scratch.run_map, &mut n_run, pack_pair(slot.pin_run_id, aid))); }
         }
     }
     for i in 0..n {
@@ -1995,8 +2019,8 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         if !check_pp && !check_np { continue; }
         for c in cs..ce {
             let aid = scratch.auth_ids[c];
-            if check_pp { if let Some(&idx) = scratch.para_map.get(&pack_pair(slot.para_id - 1, aid)) { scratch.g_idx[c][2] = idx; } }
-            if check_np { if let Some(&idx) = scratch.note_map.get(&pack_pair((slot.note_id - 1) as u32, aid)) { scratch.g_idx[c][4] = idx; } }
+            if check_pp { if let Some(&idx) = scratch.para_map.get(&pack_pair(slot.para_id - 1, aid)) { g_idx[c][2] = T::from_u32(idx); } }
+            if check_np { if let Some(&idx) = scratch.note_map.get(&pack_pair((slot.note_id - 1) as u32, aid)) { g_idx[c][4] = T::from_u32(idx); } }
         }
     }
     scratch.g_n_pairs = [n_sent as usize, n_para as usize, n_note as usize, n_quote as usize, n_term as usize, n_run as usize];
@@ -2005,15 +2029,28 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
 }
 
 fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch) {
+    if m < u16::MAX as usize {
+        let g_idx = core::mem::take(&mut scratch.g_idx);
+        build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
+        scratch.g_idx = g_idx;
+    } else {
+        let g_idx = core::mem::take(&mut scratch.g_idx_wide);
+        build_graph_cand_feats_impl(avx, n_auths, m, scratch, &g_idx);
+        scratch.g_idx_wide = g_idx;
+    }
+}
+
+fn build_graph_cand_feats_impl<T: GraphIdx>(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch, g_idx: &[[T; 8]]) {
     let [n_sent, n_para, n_note, n_quote, n_term, n_run] = scratch.g_n_pairs;
     let n = scratch.order.len();
 
-    scratch.t_sent.clear(); scratch.t_sent.resize(n_sent, 0.0);
-    scratch.t_para.clear(); scratch.t_para.resize(n_para, 0.0);
-    scratch.t_note.clear(); scratch.t_note.resize(n_note, 0.0);
-    scratch.t_quote.clear(); scratch.t_quote.resize(n_quote, 0.0);
-    scratch.t_term.clear(); scratch.t_term.resize(n_term, 0.0);
-    scratch.t_run.clear(); scratch.t_run.resize(n_run, 0.0);
+    scratch.g_tab.clear();
+    scratch.g_tab.resize(n_sent + n_para + n_note + n_quote + n_term + n_run, 0.0);
+    let (t_sent, rest) = scratch.g_tab.split_at_mut(n_sent);
+    let (t_para, rest) = rest.split_at_mut(n_para);
+    let (t_note, rest) = rest.split_at_mut(n_note);
+    let (t_quote, rest) = rest.split_at_mut(n_quote);
+    let (t_term, t_run) = rest.split_at_mut(n_term);
     scratch.doc_tot.clear(); scratch.doc_tot.resize(n_auths, 0.0);
     scratch.para_slot_tot.clear(); scratch.para_slot_tot.resize(scratch.n_paras_dense, 0.0);
 
@@ -2025,23 +2062,23 @@ fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut Res
             let pj = pg * scratch.p_rank[c];
             let aid = scratch.auth_ids[c] as usize;
             if aid < n_auths { scratch.doc_tot[aid] += pj; }
-            let gi = scratch.g_idx[c];
-            if gi[0] != 0 { scratch.t_sent[gi[0] as usize] += pj; }
-            if gi[1] != 0 { scratch.t_para[gi[1] as usize] += pj; }
-            if gi[3] != 0 { scratch.t_note[gi[3] as usize] += pj; }
-            if gi[5] != 0 { scratch.t_quote[gi[5] as usize] += pj; }
-            if gi[6] != 0 { scratch.t_term[gi[6] as usize] += pj; }
-            if gi[7] != 0 { scratch.t_run[gi[7] as usize] += pj; }
+            let gi = g_idx[c];
+            if gi[0].nz() { t_sent[gi[0].as_usize()] += pj; }
+            if gi[1].nz() { t_para[gi[1].as_usize()] += pj; }
+            if gi[3].nz() { t_note[gi[3].as_usize()] += pj; }
+            if gi[5].nz() { t_quote[gi[5].as_usize()] += pj; }
+            if gi[6].nz() { t_term[gi[6].as_usize()] += pj; }
+            if gi[7].nz() { t_run[gi[7].as_usize()] += pj; }
         }
     }
 
     #[inline(always)]
-    fn loo(tab: &[f32], idx: u32, pj: f32) -> f32 {
-        if idx != 0 { (tab[idx as usize] - pj).max(0.0) } else { 0.0 }
+    fn loo<T: GraphIdx>(tab: &[f32], idx: T, pj: f32) -> f32 {
+        if idx.nz() { (tab[idx.as_usize()] - pj).max(0.0) } else { 0.0 }
     }
     #[inline(always)]
-    fn get_opt(tab: &[f32], idx: u32) -> f32 {
-        if idx != 0 { tab[idx as usize] } else { 0.0 }
+    fn get_opt<T: GraphIdx>(tab: &[f32], idx: T) -> f32 {
+        if idx.nz() { tab[idx.as_usize()] } else { 0.0 }
     }
 
     let mut flush_c = 0usize;
@@ -2051,20 +2088,20 @@ fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut Res
         let p_tot_val = scratch.para_slot_tot[scratch.para_dense[i] as usize];
         for c in cs..ce {
             let pj = pg * scratch.p_rank[c];
-            let gi = scratch.g_idx[c];
+            let gi = g_idx[c];
             let aid = scratch.auth_ids[c] as usize;
-            let g_para = loo(&scratch.t_para, gi[1], pj);
+            let g_para = loo(t_para, gi[1], pj);
             let g_doc = if aid < n_auths { (scratch.doc_tot[aid] - pj).max(0.0) } else { 0.0 };
 
             let out = &mut scratch.g_in[c * 10..c * 10 + 10];
-            out[0] = loo(&scratch.t_sent, gi[0], pj);
+            out[0] = loo(t_sent, gi[0], pj);
             out[1] = g_para;
-            out[2] = get_opt(&scratch.t_para, gi[2]);
-            out[3] = loo(&scratch.t_note, gi[3], pj);
-            out[4] = get_opt(&scratch.t_note, gi[4]);
-            out[5] = loo(&scratch.t_quote, gi[5], pj);
-            out[6] = loo(&scratch.t_term, gi[6], pj);
-            out[7] = loo(&scratch.t_run, gi[7], pj);
+            out[2] = get_opt(t_para, gi[2]);
+            out[3] = loo(t_note, gi[3], pj);
+            out[4] = get_opt(t_note, gi[4]);
+            out[5] = loo(t_quote, gi[5], pj);
+            out[6] = loo(t_term, gi[6], pj);
+            out[7] = loo(t_run, gi[7], pj);
             out[8] = g_doc;
             out[9] = (p_tot_val - pg - g_para).max(0.0);
         }
