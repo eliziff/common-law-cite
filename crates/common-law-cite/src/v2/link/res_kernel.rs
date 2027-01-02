@@ -1301,18 +1301,21 @@ mod avx2 {
         }
     }
 
+    /// Computes in-place softmax weights and returns `(denom, sum(e * (x - mx)))` in one pass.
     #[inline]
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn softmax_inplace_avx2(scores: &mut [f32], k: usize, mx: f32) -> f32 {
+    pub(super) unsafe fn softmax_inplace_avx2(scores: &mut [f32], k: usize, mx: f32) -> (f32, f32) {
         let ptr = scores.as_mut_ptr();
         let vmx = _mm256_set1_ps(mx);
         let vlog2e = _mm256_set1_ps(LOG2E);
-        let mut vden = _mm256_setzero_ps();
+        let (mut vden, mut vdx) = (_mm256_setzero_ps(), _mm256_setzero_ps());
         let mut i = 0usize;
         while i + 8 <= k {
-            let e = exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(ptr.add(i)), vmx), vlog2e));
+            let dx = _mm256_sub_ps(_mm256_loadu_ps(ptr.add(i)), vmx);
+            let e = exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e));
             _mm256_storeu_ps(ptr.add(i), e);
             vden = _mm256_add_ps(vden, e);
+            vdx = _mm256_fmadd_ps(e, dx, vdx);
             i += 8;
         }
         let rem = k - i;
@@ -1320,8 +1323,10 @@ mod avx2 {
             let mut tmp = [mx; 8];
             for j in 0..rem { tmp[j] = *ptr.add(i + j); }
             let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
-            let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx), vlog2e)), mask);
+            let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
+            let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e)), mask);
             vden = _mm256_add_ps(vden, e);
+            vdx = _mm256_fmadd_ps(e, dx, vdx);
             _mm256_storeu_ps(tmp.as_mut_ptr(), e);
             for j in 0..rem { *ptr.add(i + j) = tmp[j]; }
         }
@@ -1334,7 +1339,7 @@ mod avx2 {
             i += 8;
         }
         while i < k { *ptr.add(i) *= inv_den; i += 1; }
-        denom
+        (denom, hsum_ps_avx2(vdx))
     }
 
     #[inline]
@@ -1810,7 +1815,7 @@ fn run_g_proj_fused(avx: bool, g_in: &[f32], h1: &[f32], rows: usize, w: &Packed
 }
 
 #[inline]
-fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> f32 {
+fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> (f32, f32) {
     dispatch_avx!(avx, avx2::softmax_inplace_avx2(buf, buf.len(), mx), softmax_inplace_scalar(buf, mx))
 }
 
@@ -2202,16 +2207,16 @@ fn pool_rank_and_summary(
                 else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
             (p_hi, p_hi - p_lo, ent2.max(0.0))
         } else {
-            let mut mx = f32::NEG_INFINITY;
-            for c in cs..ce { let v = sr[c]; p_rank[c] = v; if v > mx { mx = v; } }
-            let denom = run_softmax_inplace(avx, &mut p_rank[cs..ce], mx);
-            let (mut top1, mut top2, mut exp_shifted) = (0.0f32, 0.0f32, 0.0f32);
+            let (mut mx1, mut mx2) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
             for c in cs..ce {
-                let p = p_rank[c];
-                if p >= top1 { top2 = top1; top1 = p; } else if p > top2 { top2 = p; }
-                exp_shifted += p * (sr[c] - mx);
+                let v = sr[c];
+                p_rank[c] = v;
+                if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
             }
-            (top1, top1 - top2, (denom.ln() - exp_shifted).max(0.0))
+            let (denom, sum_e_dx) = run_softmax_inplace(avx, &mut p_rank[cs..ce], mx1);
+            let inv = denom.recip();
+            let top2 = (mx2 - mx1).exp() * inv;
+            (inv, inv - top2, (denom.ln() - sum_e_dx * inv).max(0.0))
         };
 
         let mut w_xc = [0.0f32; 16];
@@ -2230,12 +2235,18 @@ fn pool_rank_and_summary(
 }
 
 #[inline]
-fn softmax_inplace_scalar(buf: &mut [f32], mx: f32) -> f32 {
-    let mut denom = 0.0f32;
-    for v in buf.iter_mut() { let e = (*v - mx).exp(); *v = e; denom += e; }
+fn softmax_inplace_scalar(buf: &mut [f32], mx: f32) -> (f32, f32) {
+    let (mut denom, mut sum_e_dx) = (0.0f32, 0.0f32);
+    for v in buf.iter_mut() {
+        let dx = *v - mx;
+        let e = dx.exp();
+        *v = e;
+        denom += e;
+        sum_e_dx += e * dx;
+    }
     let inv = denom.recip();
     for v in buf.iter_mut() { *v *= inv; }
-    denom
+    (denom, sum_e_dx)
 }
 
 #[inline]
@@ -2455,20 +2466,15 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             let p1v = 1.0 - p0;
             if p0 >= p1v { (0u16, p0, p0 - p1v) } else { (1u16, p1v, p1v - p0) }
         } else {
-            let mut mx = f32::NEG_INFINITY;
-            for c in cs..ce {
-                let v = scratch.sr[c] * inv_t;
-                scratch.p_rank[c] = v;
-                if v > mx { mx = v; }
-            }
-            let _ = run_softmax_inplace(avx, &mut scratch.p_rank[cs..ce], mx);
-
-            let (mut top1, mut top2, mut best_idx) = (-1.0f32, 0.0f32, 0usize);
+            let (mut mx1, mut mx2, mut best_idx) = (f32::NEG_INFINITY, f32::NEG_INFINITY, 0usize);
             for j in 0..k {
-                let p = scratch.p_rank[cs + j];
-                if p > top1 { top2 = top1.max(0.0); top1 = p; best_idx = j; } else if p > top2 { top2 = p; }
+                let v = scratch.sr[cs + j];
+                if v > mx1 { mx2 = mx1; mx1 = v; best_idx = j; } else if v > mx2 { mx2 = v; }
             }
-            (best_idx as u16, top1, top1 - top2)
+            let mut denom = 0.0f32;
+            for c in cs..ce { denom += ((scratch.sr[c] - mx1) * inv_t).exp(); }
+            let p1 = denom.recip();
+            (best_idx as u16, p1, p1 - ((mx2 - mx1) * inv_t).exp() * p1)
         };
         let p_best = if knd == 2 { p1 } else {
             let [a, b] = weights.gate_kf[knd][fb];
