@@ -340,7 +340,11 @@ fn find_note_at_ibids(scan: &DocScan<'_>, notes: &[NoteRange], pins_arena: &mut 
                     pins_arena.truncate(pm);
                 }
             }
-            at_sent = matches!(toks[ti].kind, TokKind::Dot | TokKind::Semi) && toks.get(ti + 1).is_some_and(|nx| nx.has(tok_flags::SPACE_BEFORE) || nx.has(tok_flags::NEWLINE_BEFORE));
+            at_sent = (toks[ti].kind == TokKind::Semi
+                || (toks[ti].kind == TokKind::Dot
+                    && !(ti > 0 && toks[ti - 1].kind == TokKind::Word && toks[ti - 1].len == 1)
+                    && toks.get(ti + 1).is_some_and(|nx| scan.text.as_bytes()[nx.start as usize] == b'A')))
+                && toks.get(ti + 1).is_some_and(|nx| nx.has(tok_flags::SPACE_BEFORE) || nx.has(tok_flags::NEWLINE_BEFORE));
             ti += 1;
         }
     });
@@ -907,6 +911,33 @@ pub(super) fn bare_prov_post_ok(scan: &DocScan<'_>, (next_t, t, sp, end_b): (usi
         let tw = t.slice(scan.text);
         if matches_ascii_ci(tw, &["reg", "regs", "regulation", "regulations"]) && ((toks.get(next_t).is_some_and(|nx| nx.kind == TokKind::Slash && !nx.has(tok_flags::SPACE_BEFORE)) && toks.get(next_t + 1).is_some_and(|ny| ny.kind == TokKind::Number && matches!(ny.len, 2 | 4))) || raw_sp.rsplit_once('/').is_some_and(|(_, r)| matches!(r.len(), 2 | 4) && r.bytes().all(|b| b.is_ascii_digit())) || raw_sp.rsplit_once('-').is_some_and(|(_, r)| r.len() >= 3 && r.bytes().all(|b| b.is_ascii_digit()))) { return false; }
         if tw.eq_ignore_ascii_case("ord") && (toks.get(next_t).is_some_and(|nx| nx.kind == TokKind::Word && is_en_fr_it_month(nx.slice(scan.text))) || (scan.is_kind(next_t, TokKind::Slash) && scan.is_year(next_t + 1))) { return false; }
+    }
+    // Reject ALL-CAPS statutory text section headings at line start (`SEC. 3.\n` / `SECTION 3.\n`).
+    if body && t.kind == TokKind::Word && t.has(tok_flags::ALL_UPPER) && t.has(tok_flags::NEWLINE_BEFORE)
+        && matches!(t.slice(scan.text), "SEC" | "SECTION" | "ART" | "ARTICLE")
+        && bytes.get(end_b) == Some(&b'.')
+        && bytes.get(end_b + 1).is_some_and(|&b| matches!(b, b'\n' | b'\r') || (b == b' ' && bytes.get(end_b + 2) == Some(&b'-')))
+    { return false; }
+    // Reject title-cased bare provision words embedded inside a quoted article/short-form title
+    // (e.g. `Young, “Section 7”`, `“The Other Section 7”`, `“Section 7”, supra`).
+    if body && t.kind == TokKind::Word && t.len >= 4 && bytes[sb].is_ascii_uppercase() && !t.has(tok_flags::ALL_UPPER)
+        && scan.text.get(end_b..).is_some_and(|r| r.starts_with(['"', '\u{201d}']))
+    {
+        let q_ch = scan.text[end_b..].chars().next().unwrap_or('"');
+        let open_q = if q_ch == '\u{201d}' { '\u{201c}' } else { '"' };
+        let pre_q = scan.text.get(window_start(scan.text, sb, 48)..sb).unwrap_or("");
+        if let Some(oq) = pre_q.rfind(open_q) {
+            let inner_pre = pre_q[oq + open_q.len_utf8()..].trim();
+            if !inner_pre.contains('\n') {
+                let pre_comma = pre_q[..oq].trim_end().ends_with(',');
+                let inner_title = !inner_pre.is_empty()
+                    && inner_pre.split_whitespace().count() <= 5
+                    && inner_pre.split_whitespace().next_back().is_some_and(|w| !matches_ascii_ci(w, &["under", "in", "of", "to", "by", "see", "per", "for", "apply", "applies", "violates", "pursuant", "with", "from"]));
+                let after_q = scan.text.get(end_b + q_ch.len_utf8()..window_end(scan.text, end_b + q_ch.len_utf8(), 24)).unwrap_or("").trim_start_matches([' ', '\t', ',']);
+                let post_bib = starts_ascii_ci(after_q, &["supra", "at ", "note ", "("]);
+                if pre_comma || inner_title || post_bib { return false; }
+            }
+        }
     }
     if new_pins.len() == 1 && ((t.kind == TokKind::Word && matches_ascii_ci(t.slice(scan.text), if body { &BARE_SOLO_BLOCK[..13] } else { BARE_SOLO_BLOCK })) || (body && new_pins[0].kind == PinpointKind::Paragraph)) { return false; }
     if !body { return true; }

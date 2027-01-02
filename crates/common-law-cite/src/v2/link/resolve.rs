@@ -204,7 +204,7 @@ impl Env<'_, '_, '_> {
 pub struct ResolveScratch {
     pub results: Vec<ResolutionSlot>,
     pub(super) cite_own_part: Vec<Option<u32>>, order: Vec<u32>, pub(super) order_pos: Vec<u32>, unanchored_prefix: Vec<(u32, u32)>,
-    pub(super) note_cites: Vec<Vec<u32>>, pub(super) note_parts: Vec<Vec<u32>>, used_notes: usize, note_non_ref_parts: Vec<u16>,
+    pub(super) note_cites: Vec<Vec<u32>>, pub(super) note_parts: Vec<Vec<u32>>, used_notes: usize, pub(super) note_non_ref_parts: Vec<u16>,
     pub(super) note_num_seq: crate::fx::FxMap<(u32, u32), u32>, pub(super) note_num_any: crate::fx::FxMap<u32, Option<u32>>,
     pub(super) short_rep_map: BucketPool<(u64, u64), u32>, alias_map: BucketPool<u64, AliasSlot>,
     part_alias_map: BucketPool<u64, (u32, u32, u32)>, name_map: BucketPool<u64, NameSlot>,

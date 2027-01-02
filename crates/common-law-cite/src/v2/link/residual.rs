@@ -123,6 +123,7 @@ struct AuthEntry {
     is_pdf_url: bool,
     has_style: bool,
     head_noun_id: u8,
+    court_tier: u8, // 0=unknown, 1=HighCourt, 2=SCA, 3=ConstitutionalCourt
     year: Option<i16>,
     jurisdiction: Option<&'static str>,
     title_raw: String,
@@ -133,11 +134,11 @@ struct AuthEntry {
     // Reporter start pages (for reporter-page bounds checking)
     rep_start_pages: Vec<u32>,
     journal_start_page: Option<u32>,
-    // Causal occurrence timeline (sorted by byte_start)
+    // Causal occurrence timeline (sorted by byte_start; includes Pass-1 resolved refs with strict zero-self-echo!)
     occ_bytes: Vec<(u32, u32)>,      // (start_byte, end_byte)
-    occ_orders: Vec<u32>,            // reading order positions
-    occ_notes: Vec<u32>,             // note indices where cited
-    occ_quotes: Vec<i32>,            // quote range index (-1 if unquoted)
+    occ_orders: Vec<(u32, u32)>,     // (reading_order, start_byte)
+    occ_notes: Vec<(u32, u32)>,      // (note_idx, start_byte) where cited
+    occ_quotes: Vec<(i32, u32)>,     // (quote_id, start_byte) where cited
     // Observed pinpoints (byte_start, kind, first_num, dotted_major)
     obs_pins: Vec<(u32, PinpointKind, Option<u32>, Option<u32>)>,
     // Lexical surface sets (normalized hashes from v2::link::norm)
@@ -164,17 +165,29 @@ impl AuthEntry {
         (hi - lo) as u32
     }
 
-    fn min_order_dist(&self, ord: u32) -> u32 {
-        let idx = self.occ_orders.partition_point(|&o| o < ord);
+    fn min_order_dist(&self, ord: u32, excl_sb: u32) -> u32 {
+        let idx = self.occ_orders.partition_point(|&(o, _)| o < ord);
         let mut best = u32::MAX;
-        if idx > 0 { best = best.min(ord - self.occ_orders[idx - 1]); }
-        if idx < self.occ_orders.len() { best = best.min(self.occ_orders[idx] - ord); }
+        for &(o, s) in self.occ_orders[..idx].iter().rev() {
+            if s != excl_sb { best = best.min(ord - o); break; }
+        }
+        for &(o, s) in &self.occ_orders[idx..] {
+            if s != excl_sb { best = best.min(o - ord); break; }
+        }
         best
     }
 
-    fn in_note(&self, ni: u32) -> bool { self.occ_notes.contains(&ni) }
+    fn in_note_excl(&self, ni: u32, excl_sb: u32) -> bool {
+        self.occ_notes.iter().any(|&(n, s)| n == ni && s != excl_sb)
+    }
 
-    fn in_quote_id(&self, qid: i32) -> bool { qid >= 0 && self.occ_quotes.contains(&qid) }
+    fn in_note_before(&self, ni: u32, pos: u32) -> bool {
+        self.occ_notes.iter().any(|&(n, s)| n == ni && s < pos)
+    }
+
+    fn in_quote_before(&self, qid: i32, pos: u32) -> bool {
+        qid >= 0 && self.occ_quotes.iter().any(|&(q, s)| q == qid && s < pos)
+    }
 
     fn has_any_rule_pin(&self) -> bool {
         self.obs_pins.iter().any(|&(_, k, _, _)| k == PinpointKind::Rule)
@@ -384,9 +397,14 @@ fn is_stopword_low(w: &str) -> bool {
     )
 }
 
+fn is_short_name_tok(tok: &str) -> bool {
+    tok.len() == 2 && tok.as_bytes()[0].is_ascii_uppercase() && tok.as_bytes()[1].is_ascii_lowercase()
+        && !matches!(tok, "In" | "Of" | "To" | "At" | "By" | "On" | "Or" | "As" | "An" | "If" | "Re" | "Ex" | "De" | "La" | "Le" | "Du" | "Et" | "El" | "Al" | "No" | "Mr" | "Ms" | "Dr" | "St" | "Jr" | "Sr" | "Co" | "Vs")
+}
+
 fn push_distinctive_hashes(text: &str, out: &mut FxSet<u64>) {
     for tok in text.split(|c: char| !c.is_ascii_alphanumeric()) {
-        if tok.len() < 3 || tok.bytes().all(|b| b.is_ascii_digit()) { continue; }
+        if (tok.len() < 3 && !is_short_name_tok(tok)) || tok.bytes().all(|b| b.is_ascii_digit()) { continue; }
         let low = tok.to_ascii_lowercase();
         if !is_stopword_low(&low) {
             out.insert(fold_word_hash(&low));
@@ -397,7 +415,7 @@ fn push_distinctive_hashes(text: &str, out: &mut FxSet<u64>) {
 fn collect_distinctive_vec(text: &str, cap: usize) -> Vec<u64> {
     let mut out = Vec::new();
     for tok in text.split(|c: char| !c.is_ascii_alphanumeric()) {
-        if tok.len() < 3 || tok.bytes().all(|b| b.is_ascii_digit()) { continue; }
+        if (tok.len() < 3 && !is_short_name_tok(tok)) || tok.bytes().all(|b| b.is_ascii_digit()) { continue; }
         let low = tok.to_ascii_lowercase();
         if !is_stopword_low(&low) {
             let h = fold_word_hash(&low);
@@ -519,6 +537,7 @@ fn build_auth_table(
         let mut is_french = false;
         let mut is_pdf_url = false;
         let mut has_style = false;
+        let mut court_tier: u8 = 0;
         let mut rep_start_pages: Vec<u32> = Vec::new();
         let mut journal_start_page: Option<u32> = None;
 
@@ -541,6 +560,16 @@ fn build_auth_table(
             if m.format.is_some() { has_format = true; }
             if m.language == Some("fr") { is_french = true; }
             let c = &cites[mi as usize];
+            if m.authority == Authority::Case && court_tier == 0 {
+                let fs = c.full_span.slice(text);
+                if fs.contains("(CC)") || fs.contains("ZACC") || fs.contains("CC)") || contains_ascii_ci(fs, b"constitutional court") {
+                    court_tier = 3;
+                } else if fs.contains("(SCA)") || fs.contains("ZASCA") || contains_ascii_ci(fs, b"supreme court of appeal") {
+                    court_tier = 2;
+                } else if fs.contains("(HC)") || fs.contains("ZAGPPHC") || fs.contains("ZAWCHC") || fs.contains("ZAFSHC") || fs.contains("ZAKZDHC") || fs.contains("EWHC") {
+                    court_tier = 1;
+                }
+            }
             if matches!(c.kind, CiteKind::Leg(LegCite::Eu { .. })) { is_eu = true; }
             if c.style.or(m.inherited_style).is_some() { has_style = true; }
             if contains_ascii_ci(c.span.slice(text), b".pdf") { is_pdf_url = true; }
@@ -589,9 +618,9 @@ fn build_auth_table(
         let mut distinctive_hashes = FxSet::default();
 
         let mut occ_bytes: Vec<(u32, u32)> = Vec::new();
-        let mut occ_orders: Vec<u32> = Vec::new();
-        let mut occ_notes: Vec<u32> = Vec::new();
-        let mut occ_quotes: Vec<i32> = Vec::new();
+        let mut occ_orders: Vec<(u32, u32)> = Vec::new();
+        let mut occ_notes: Vec<(u32, u32)> = Vec::new();
+        let mut occ_quotes: Vec<(i32, u32)> = Vec::new();
         let mut obs_pins: Vec<(u32, PinpointKind, Option<u32>, Option<u32>)> = Vec::new();
 
         for &mi in members {
@@ -600,10 +629,10 @@ fn build_auth_table(
             if m.dropped { continue; }
             occ_bytes.push((c.full_span.start, c.full_span.end));
             let ord = rs.order_pos.get(mi as usize).copied().unwrap_or(mi);
-            occ_orders.push(ord);
-            if let Some(ni) = m.note_idx { if !occ_notes.contains(&ni) { occ_notes.push(ni); } }
+            occ_orders.push((ord, c.full_span.start));
+            if let Some(ni) = m.note_idx { occ_notes.push((ni, c.full_span.start)); }
             let qid = quote_id_at(c.span.start);
-            if qid >= 0 && !occ_quotes.contains(&qid) { occ_quotes.push(qid); }
+            if qid >= 0 { occ_quotes.push((qid, c.full_span.start)); }
 
             // Pins on this member
             if let Some(&(ps, pl)) = pin_ranges.get(mi as usize) {
@@ -686,6 +715,7 @@ fn build_auth_table(
             is_pdf_url,
             has_style,
             head_noun_id,
+            court_tier,
             year: cl.year.or(head_m.year_num),
             jurisdiction: cl.jurisdiction.or(head_m.jurisdiction),
             title_raw: title_str.to_owned(),
@@ -745,6 +775,7 @@ fn build_auth_table(
             is_pdf_url: contains_ascii_ci(raw_txt, b".pdf"),
             has_style: true,
             head_noun_id: 0,
+            court_tier: 0,
             year: extract_explicit_year(raw_txt),
             jurisdiction: None,
             title_raw: raw_txt.to_owned(),
@@ -754,9 +785,9 @@ fn build_auth_table(
             rep_start_pages: Vec::new(),
             journal_start_page: None,
             occ_bytes: vec![(part.span.start, part.span.end)],
-            occ_orders: vec![u32::MAX / 2],
-            occ_notes: vec![part.note_idx],
-            occ_quotes: if qid >= 0 { vec![qid] } else { Vec::new() },
+            occ_orders: vec![(u32::MAX / 2, part.span.start)],
+            occ_notes: vec![(part.note_idx, part.span.start)],
+            occ_quotes: if qid >= 0 { vec![(qid, part.span.start)] } else { Vec::new() },
             obs_pins: Vec::new(),
             explicit_short_hashes,
             exact_name_hashes,
@@ -764,6 +795,39 @@ fn build_auth_table(
             distinctive_hashes,
             first_byte: part.span.start,
         });
+    }
+
+    // (c) Fold Pass-1 resolved citations into their resolved authority's occurrences, notes, quotes,
+    //     and observed pinpoints (strict `s != sb` / `s < sb` lookup guarantees zero `P1Verify` self-echo!).
+    for (ci, rslot) in rs.results.iter().enumerate() {
+        let m = &meta[ci];
+        if m.dropped || m.form == Form::Full { continue; }
+        let ai_opt = rslot.antecedent
+            .and_then(|ant| meta.get(ant as usize).and_then(|am| am.cluster_id).and_then(|cid| cid_to_auth.get(&cid).copied()).or_else(|| raw_to_auth.get(&ant).copied()))
+            .or_else(|| rslot.source_part.or(rslot.target_part).and_then(|pi| part_to_auth.get(&pi).copied()));
+        let Some(ai) = ai_opt else { continue };
+        let c = &cites[ci];
+        let a = &mut auths[ai];
+        let sb_c = c.full_span.start;
+        a.occ_bytes.push((sb_c, c.full_span.end));
+        let ord = rs.order_pos.get(ci).copied().unwrap_or(ci as u32);
+        a.occ_orders.push((ord, sb_c));
+        if let Some(ni) = m.note_idx { a.occ_notes.push((ni, sb_c)); }
+        let qid = quote_id_at(c.span.start);
+        if qid >= 0 { a.occ_quotes.push((qid, sb_c)); }
+        if let Some(&(ps, pl)) = pin_ranges.get(ci) {
+            let p_end = (ps as usize + pl as usize).min(pins_all.len());
+            for pin in &pins_all[ps as usize..p_end] {
+                let loc = &pin_buf[pin.locator_start as usize..pin.locator_start as usize + pin.locator_len as usize];
+                let dm = extract_dotted_major_from_str(loc);
+                a.obs_pins.push((sb_c, pin.kind, pin.first_num, dm));
+            }
+        }
+    }
+    for a in &mut auths {
+        a.occ_bytes.sort_unstable();
+        a.occ_orders.sort_unstable();
+        if let Some(&(s, _)) = a.occ_bytes.first() { a.first_byte = s; }
     }
 
     (auths, cid_to_auth, raw_to_auth, part_to_auth)
@@ -797,6 +861,16 @@ struct RawResidual {
 
 fn extract_trailing_of_owner(post: &str) -> Vec<u64> {
     let mut t = post.trim_start_matches([' ', '\t', ',', ')', ']']);
+    // Skip space-separated sibling provision numbers (`ss. 7(e) 53 of the Unfair Competition Act`)
+    if let Some((w0, rest0)) = t.split_once(char::is_whitespace) {
+        let w0c = w0.trim_end_matches([',', ';']);
+        if !w0c.is_empty() && w0c.len() <= 8 && w0c.as_bytes()[0].is_ascii_digit() {
+            let r_trim = rest0.trim_start();
+            if starts_ascii_ci(r_trim, &["of ", "and ", "or "]) {
+                t = r_trim;
+            }
+        }
+    }
     // Skip chained sub-locators like `, Article II of ...`, `, Part IV of ...`, `, Chapter 3 of ...`, `, Schedule 1 of ...`
     for _ in 0..2 {
         let mut words = t.split_whitespace();
@@ -1204,14 +1278,39 @@ fn named_ref_hard_compatible(
         if q_head != 0 && a.head_noun_id != 0 && q_head != a.head_noun_id {
             return false;
         }
-        // `... Order` / `... Scheme` / `... Notice` (`head_leg_noun_id == None`) must not match an `Act`/`Ordinance`
+        // `... Order` / `... Scheme` / `... Agreement` / `... Treaty` (`head_leg_noun_id == None`) must not match an `Act`/`Ordinance`
         let last_word = q_stripped.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).last().unwrap_or("");
-        if q_head == 0 && a.head_noun_id != 0 && matches_ascii_ci(last_word, &["order", "orders", "scheme", "notice", "proclamation", "direction", "directions"]) {
+        if q_head == 0 && a.head_noun_id != 0 && matches_ascii_ci(last_word, &[
+            "order", "orders", "scheme", "notice", "proclamation", "direction", "directions",
+            "agreement", "treaty", "convention", "protocol", "directive", "charter", "covenant", "constitution", "bill",
+        ]) {
             return false;
         }
         // Conversely, a `Practice Direction` must not match `Rules`/`Act`/`Ordinance`
         if q_head != 0 && contains_ascii_ci(&a.title_raw, b"practice direction") && !contains_ascii_ci(nh, b"direction") {
             return false;
+        }
+        // Sub-jurisdiction `of <ProperPlace>` invariant (`Wills Law of Lagos State`, `Wills Law of Kaduna` vs `Laws of Western Region`):
+        // if a legislative reference ends with ` of <ProperPlace>` (capitalized geographic/state qualifier), require overlap!
+        let nh_clean = nh.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | '.' | ';' | ')'));
+        if let Some(pos) = nh_clean.rfind(" of ").or_else(|| nh_clean.rfind(" Of ")) {
+            let tail = nh_clean[pos + 4..].trim();
+            let tail = without_article(tail).trim();
+            let tail_words: Vec<&str> = tail.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).collect();
+            if (1..=3).contains(&tail_words.len())
+                && tail_words.iter().all(|w| w.as_bytes()[0].is_ascii_uppercase())
+                && !tail_words.iter().any(|w| matches_ascii_ci(w, &[
+                    "rights", "freedoms", "justice", "appeals", "appeal", "civil", "criminal", "procedure",
+                    "commerce", "trade", "evidence", "limitations", "succession", "parliament", "congress",
+                    "court", "courts", "tribunal", "ministers", "government", "law", "laws", "act", "code",
+                    "constitution", "charter", "union", "european", "international", "human", "fundamental",
+                ]))
+            {
+                let place_toks = collect_distinctive_vec(tail, 3);
+                if !place_toks.is_empty() && !place_toks.iter().any(|h| a.distinctive_hashes.contains(h) || a.acronym_hashes.contains(h)) {
+                    return false;
+                }
+            }
         }
     }
 
@@ -1265,7 +1364,7 @@ fn lexical_match_scores(
         let mut prop_tot = 0usize;
         let mut prop_miss = 0usize;
         for tok in name_hint.split(|c: char| !c.is_ascii_alphabetic()) {
-            if tok.len() >= 3 && tok.as_bytes()[0].is_ascii_uppercase() {
+            if (tok.len() >= 3 || is_short_name_tok(tok)) && tok.as_bytes()[0].is_ascii_uppercase() {
                 let low = tok.to_ascii_lowercase();
                 if !is_stopword_low(&low) {
                     prop_tot += 1;
@@ -1317,6 +1416,17 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
     // Collect existing taken spans (live or unresolved parsed cites) so extra harvests never overlap them
     let mut taken: Vec<ByteSpan> = cites.iter().map(|c| c.full_span).collect();
     attach::merge_sorted_spans(&mut taken);
+
+    // Collect all non-dropped, non-bare-pin citation positions for O(log N) true intervening-citation counts!
+    let mut all_cite_pos: Vec<(u32, Option<ClusterId>)> = cites.iter().enumerate()
+        .filter(|&(ci, c)| {
+            let m = &meta[ci];
+            !m.dropped && !m.in_caption && !m.in_authority_list
+                && !matches!(c.kind, CiteKind::Ref(RefCite::BareProvision | RefCite::BareLocator))
+        })
+        .map(|(ci, c)| (c.span.start, meta[ci].cluster_id))
+        .collect();
+    all_cite_pos.sort_unstable_by_key(|&(s, _)| s);
 
     // Collect all candidate raw residual slots
     let mut raw_slots: Vec<RawResidual> = Vec::new();
@@ -1595,18 +1705,123 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             Some(set)
         } else { None };
 
-        // Determine if quote has any prior authority for Ibid scoping
-        let quote_has_prior = r.in_quote && qid >= 0 && auths.iter().any(|a| a.in_quote_id(qid) && a.last_prior_byte(sb).is_some());
+        // Determine if quote has any prior authority for Ibid / BareProv scoping
+        let quote_has_prior = r.in_quote && qid >= 0 && auths.iter().any(|a| a.in_quote_before(qid, sb));
+        let quote_has_prior_leg = r.in_quote && qid >= 0 && auths.iter().any(|a| a.authority.is_legislation() && a.in_quote_before(qid, sb));
+        let has_any_const = auths.iter().any(|a| a.authority == Authority::Constitution && a.last_prior_byte(sb).is_some());
+        let post_short = &post_ctx[..window_end(post_ctx, 0, 44)];
+        let rights_cue = r.form_bucket == 6 && has_any_const && (
+            contains_any_ascii_ci(
+                pre_ctx,
+                &[b"violates", b"violation of", b"infringement of", b"infringes", b"justified under", b"inconsistent with", b"constitutional right", b"fundamental right", b"criterion of reasonableness in"],
+            ) || contains_any_ascii_ci(
+                post_short,
+                &[b"limitations analysis", b"positive right", b"constitutional right", b"fundamental right"],
+            )
+        );
+        // Trailing foreign jurisdiction right after named legislative ref (`section 21 of the CPA Grenada`)
+        let trailing_jur_word = post_ctx.trim_start().split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+        let trailing_jur = (trailing_jur_word.len() >= 4 && trailing_jur_word.as_bytes()[0].is_ascii_uppercase())
+            .then(|| explicit_title_jur(trailing_jur_word).or_else(|| canonical_jur_id(trailing_jur_word)))
+            .flatten();
+        let doc_jur = rs.inferred_doc_jur.or_else(|| opts.jurisdiction_priority.first().map(String::as_str));
+        // Explicit legislative mention check (`DefinedInstrument` / `PreOfNamed` / `BareAct` with legislative noun)
+        let r_is_explicit_leg = r.form_bucket == 5 || (r.form_bucket == 4 && (
+            r.cite_id.and_then(|cid| cites.iter().zip(meta.iter()).enumerate().find(|&(i, _)| scratch.raw_to_out.get(i).copied() == Some(cid)).map(|(_, (_, m))| m.authority.is_legislation())).unwrap_or(false)
+            || r.name_hint.as_deref().is_some_and(|nh| {
+                let sl = strip_leg_title(nh);
+                head_leg_noun_id(sl).is_some()
+                    || sl.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).last().is_some_and(|lw| {
+                        matches_ascii_ci(lw, &["agreement", "treaty", "convention", "protocol", "directive", "charter", "covenant", "constitution", "bill", "ordinance", "statute", "regulations", "rules"])
+                    })
+            })
+        ));
+        // Multi-hop consecutive `Ibid`-only footnote chain walk (`83 I.R.C. -> 84..88 Id.`)
+        // plus 1-hop-further page-fit fallback for bare `At <page>` (`note_at_ibid`) when prev note is > 30 pp away!
+        let ibid_chain_notes: Vec<u32> = if r.form_bucket == 0 {
+            if let Some(ni) = r.note_idx {
+                let mut v = Vec::new();
+                let mut cur = rs.prev_note_of.get(ni as usize).copied().flatten();
+                for _ in 0..8 {
+                    let Some(pni) = cur else { break };
+                    v.push(pni);
+                    let p_cites = rs.note_cites.get(pni as usize).map(Vec::as_slice).unwrap_or(&[]);
+                    let all_ibid = !p_cites.is_empty() && p_cites.iter().all(|&pci| meta[pci as usize].dropped || meta[pci as usize].form == Form::Ibid);
+                    if !all_ibid { break; }
+                    cur = rs.prev_note_of.get(pni as usize).copied().flatten();
+                }
+                if starts_ascii_ci(r.span.slice(text).trim_start(), &["at "]) {
+                    if let (Some(&last_pni), Some(pg)) = (v.last(), r.pins.iter().find(|p| p.kind == PinpointKind::Page).and_then(|p| p.first_num)) {
+                        let close_in_last = auths.iter().any(|a| {
+                            a.in_note_excl(last_pni, sb)
+                                && a.rep_start_pages.iter().any(|&fpg| pg >= fpg && pg <= fpg.saturating_add(30))
+                        });
+                        if !close_in_last {
+                            if let Some(ppni) = rs.prev_note_of.get(last_pni as usize).copied().flatten() {
+                                if !v.contains(&ppni) { v.push(ppni); }
+                            }
+                        }
+                    }
+                }
+                v
+            } else { Vec::new() }
+        } else { Vec::new() };
+        // Competing-jurisdiction legislative acronym ambiguity check (matching `resolve.rs` `is_safest_ambiguous_leg_acronym`)
+        let mut comp_jur_has_counterpart = false;
+        let mut comp_jur_tags: Vec<&'static str> = Vec::new();
+        let acr_hint_opt: Option<&str> = r.name_hint.as_deref().map(normalize_ref_name).filter(|s| {
+            (2..=6).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_uppercase())
+        });
+        if let Some(acr) = acr_hint_opt {
+            let prior = text.get(..sb as usize).unwrap_or("");
+            let mut pos = 0usize;
+            while let Some(rel) = prior[pos..].find(acr) {
+                let at = pos + rel;
+                let after_at = at + acr.len();
+                pos = after_at;
+                let left_ok = at == 0 || !prior.as_bytes()[at - 1].is_ascii_alphanumeric();
+                let right_ok = after_at >= prior.len() || !prior.as_bytes()[after_at].is_ascii_alphanumeric();
+                if !left_ok || !right_ok { continue; }
+                if contains_ascii_ci(&prior[window_start(prior, at, 40)..at], b"counterpart of") {
+                    comp_jur_has_counterpart = true;
+                }
+                let pre_w = prior[window_start(prior, at, 28)..at].trim_end().rsplit(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+                let post_w = prior[after_at..window_end(prior, after_at, 28)].trim_start().split(|c: char| !c.is_ascii_alphabetic()).next().unwrap_or("");
+                for w in [pre_w, post_w] {
+                    if w.len() >= 4 && w.as_bytes()[0].is_ascii_uppercase() {
+                        if let Some(wj) = explicit_title_jur(w).or_else(|| canonical_jur_id(w)) {
+                            if !comp_jur_tags.contains(&wj) { comp_jur_tags.push(wj); }
+                        }
+                    }
+                }
+            }
+        }
 
         for (ai, a) in auths.iter().enumerate() {
             let is_p1 = r.p1_target_auth == Some(ai);
+
+            // Hard authority-family invariant: explicitly legislative references can never resolve to Cases/Journals/Books!
+            if r_is_explicit_leg && !a.authority.is_legislation() && !is_p1 {
+                continue;
+            }
+            // Hard trailing foreign-jurisdiction contradiction (`section 21 of the CPA Grenada` vs St. Kitts & Nevis CPA)
+            if r_is_explicit_leg && !is_p1 {
+                if let Some(tjur) = trailing_jur {
+                    let aj = a.jurisdiction.or(doc_jur);
+                    if aj.is_some_and(|j| !jurisdiction_within(j, tjur) && !jurisdiction_within(tjur, j))
+                        && !contains_ascii_ci(&a.title_raw, trailing_jur_word.as_bytes())
+                    {
+                        continue;
+                    }
+                }
+            }
 
             // Invariant 1: Never self-link or link to own enclosing SourcePart; must be causal
             if a.occ_bytes.len() == 1 && (a.occ_bytes[0] == (sb, eb) || (a.source_part_idx.is_some() && a.occ_bytes[0].0 <= sb && eb <= a.occ_bytes[0].1)) {
                 continue;
             }
             let is_prior = a.last_prior_byte(sb).is_some()
-                || (r.note_idx.is_some() && a.occ_notes.iter().any(|&ani| {
+                || (r.note_idx.is_some() && a.occ_notes.iter().any(|&(ani, _)| {
                     let mr = rs.note_rank.get(r.note_idx.unwrap() as usize).copied().unwrap_or(u32::MAX);
                     let ar = rs.note_rank.get(ani as usize).copied().unwrap_or(u32::MAX);
                     ar < mr
@@ -1618,16 +1833,15 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             // Invariant 2: Form-specific hard scoping!
             let (mut supra_exact, mut supra_drift) = (false, false);
             match r.form_bucket {
-                // Ibid: strictly adjacent note / same note / immediate body window
+                // Ibid: strictly adjacent note / multi-hop Ibid chain / same note / immediate body window
                 0 => {
                     if let Some(ni) = r.note_idx {
-                        let prev_ni = rs.prev_note_of.get(ni as usize).copied().flatten();
-                        let ok_note = a.in_note(ni) && a.last_prior_byte(sb).is_some()
-                            || prev_ni.is_some_and(|pni| a.in_note(pni))
-                            || target_note_idx.is_some_and(|tni| a.in_note(tni));
+                        let ok_note = a.in_note_before(ni, sb)
+                            || ibid_chain_notes.iter().any(|&pni| a.in_note_excl(pni, sb))
+                            || target_note_idx.is_some_and(|tni| a.in_note_excl(tni, sb));
                         if !ok_note && !is_p1 { continue; }
                     } else {
-                        if quote_has_prior && !a.in_quote_id(qid) && !is_p1 { continue; }
+                        if quote_has_prior && !a.in_quote_before(qid, sb) && !is_p1 { continue; }
                         match a.last_prior_byte(sb) {
                             Some((_, le)) if sb.saturating_sub(le) <= 2_500 => {}
                             _ if !is_p1 => continue,
@@ -1638,10 +1852,10 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                 // Supra note N: strictly note N (plus N+-1 ONLY on drift/exact lexical match)
                 1 => {
                     if let Some(tni) = target_note_idx {
-                        if a.in_note(tni) {
+                        if a.in_note_excl(tni, sb) {
                             supra_exact = true;
                         } else {
-                            let near = a.occ_notes.iter().any(|&ani| ani.abs_diff(tni) == 1);
+                            let near = a.occ_notes.iter().any(|&(ani, s)| s != sb && ani.abs_diff(tni) == 1);
                             if near && is_named_ref {
                                 supra_drift = true;
                             } else if !is_p1 {
@@ -1663,8 +1877,14 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                         continue;
                     }
                 }
-                // BareProv / BareLoc: hard trailing `of <Named Instrument>` filter!
+                // BareProv / BareLoc: hard trailing `of <Named Instrument>`, quote-scope isolation, and constitutional-rights cue!
                 6 | 7 => {
+                    if r.form_bucket == 6 && quote_has_prior_leg && !a.in_quote_before(qid, sb) && !is_p1 {
+                        continue;
+                    }
+                    if rights_cue && a.authority == Authority::Statute && !is_p1 {
+                        continue;
+                    }
                     if !r.of_owner_hashes.is_empty() && !is_p1 {
                         let owner_hit = r.of_owner_hashes.iter().any(|h| {
                             a.distinctive_hashes.contains(h) || a.acronym_hashes.contains(h) || a.explicit_short_hashes.contains(h)
@@ -1676,12 +1896,15 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             }
 
             // Hard lexical compatibility on ANY named reference (Supra with name, CaseName, DefinedInstrument, PreOfNamed, LexAlias)!
+            // Exception: an unstyled citation sitting inside the EXACT target footnote of `Supra note N`
+            // (standard OSCOLA/Commonwealth style where the name is in body text and fn N holds only the reporter!).
             let (exp_s, exact_n, acro, lex_rec, unm_prop) = if let Some(ref nh) = r.name_hint {
                 lexical_match_scores(nh, &hint_tokens, a)
             } else {
                 (false, false, false, 0.0, 0.0)
             };
-            if is_named_ref && !is_p1 {
+            let unstyled_exact_supra = supra_exact && !a.has_style;
+            if is_named_ref && !is_p1 && !unstyled_exact_supra {
                 let any_lex = exp_s || exact_n || acro || lex_rec > 0.0;
                 if !any_lex {
                     continue;
@@ -1691,21 +1914,22 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
                         continue;
                     }
                 }
-                // If drift note (N+-1), require strong lexical match!
-                if supra_drift && !(exp_s || exact_n || acro || lex_rec >= 0.5) {
+                // If drift note (N+-1), require strong lexical match (never match 1/3 surname overlap like Po Fun Chan -> Chan Shek Him)!
+                if supra_drift && !(exp_s || exact_n || acro || (lex_rec >= 0.65 && unm_prop <= 0.34)) {
                     continue;
                 }
-                // Bare lexical case names: if immediate preceding context explicitly names a lower/higher court tier
+                // Named case references: if immediate preceding context explicitly names a lower/higher court tier
                 // (`High Court judgment in Ramuhovhi`), reject candidates whose explicit court tag contradicts that tier!
-                if r.form_bucket == 8 && a.authority == Authority::Case {
+                if matches!(r.form_bucket, 2 | 4 | 8) && a.authority == Authority::Case && a.court_tier != 0 {
                     let pre_ctx = text.get(window_start(text, sb as usize, 48)..sb as usize).unwrap_or("");
                     if let Some(last_sent) = pre_ctx.rsplit(['.', ';', '\n']).next() {
                         let has_hc = contains_ascii_ci(last_sent, b"high court") && !contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"supreme court");
                         let has_cc = contains_ascii_ci(last_sent, b"constitutional court") && !contains_ascii_ci(last_sent, b"high court");
                         let has_sca = contains_ascii_ci(last_sent, b"supreme court of appeal") && !contains_ascii_ci(last_sent, b"high court");
-                        let cand_cc = a.title_raw.contains("(CC)") || a.title_raw.contains("ZACC");
-                        let cand_sca = a.title_raw.contains("(SCA)") || a.title_raw.contains("ZASCA");
-                        if (has_hc && (cand_cc || cand_sca)) || (has_cc && cand_sca) || (has_sca && cand_cc) {
+                        if (has_hc && (a.court_tier == 2 || a.court_tier == 3))
+                            || (has_cc && (a.court_tier == 1 || a.court_tier == 2))
+                            || (has_sca && (a.court_tier == 1 || a.court_tier == 3))
+                        {
                             continue;
                         }
                     }
@@ -1783,6 +2007,22 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             feasible.truncate(RESIDUAL_MAX_CANDS);
         }
 
+        // Hard abstain on false-singleton competing-jurisdiction legislative acronym (the rival jurisdiction's
+        // statute is uncited in `auths`, so `k == 1` is structurally ambiguous against that foreign counterpart).
+        let comp_jur_acronym = if acr_hint_opt.is_some() {
+            feasible.iter().any(|&(ai, ..)| {
+                let a = &auths[ai];
+                let aj = a.jurisdiction.or(doc_jur);
+                comp_jur_has_counterpart || comp_jur_tags.iter().any(|&cj| {
+                    aj.is_none_or(|j| !jurisdiction_within(j, cj) && !jurisdiction_within(cj, j))
+                        && !contains_ascii_ci(&a.title_raw, cj.as_bytes())
+                })
+            })
+        } else { false };
+        if feasible.len() == 1 && comp_jur_acronym && r.explicit_jur.is_none() && trailing_jur.is_none() && r.explicit_year.is_none() && r.p1_target_auth.is_none() {
+            continue;
+        }
+
         // Compute recency ranks among surviving feasible candidates
         let mut by_rec: Vec<(usize, u32)> = feasible.iter().enumerate().map(|(pos, &(ai, ..))| {
             let a = &auths[ai];
@@ -1828,21 +2068,25 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             let last_pr = a.last_prior_byte(sb);
             let is_prior = last_pr.is_some();
             let byte_dist = last_pr.map_or(a.first_byte.abs_diff(sb), |(_, e)| sb.saturating_sub(e));
-            let ord_dist = a.min_order_dist(m_order);
+            let ord_dist = a.min_order_dist(m_order, sb);
             let cand_para = last_pr.map_or(para_of(a.first_byte), |(s, _)| para_of(s));
             let cand_sent = last_pr.map_or(sent_of(a.first_byte), |(s, _)| sent_of(s));
             let same_sent = is_prior && cand_sent == sent_id;
             let same_para = is_prior && cand_para == para_id;
             let prev_para = is_prior && para_id > 0 && cand_para + 1 == para_id;
-            let same_note = r.note_idx.is_some_and(|ni| a.in_note(ni));
-            let prev_note = r.note_idx.and_then(|ni| rs.prev_note_of.get(ni as usize).copied().flatten()).is_some_and(|pni| a.in_note(pni));
-            let same_quote = qid >= 0 && a.in_quote_id(qid);
+            let same_note = r.note_idx.is_some_and(|ni| a.in_note_excl(ni, sb));
+            let prev_note = r.note_idx.and_then(|ni| rs.prev_note_of.get(ni as usize).copied().flatten()).is_some_and(|pni| a.in_note_excl(pni, sb));
+            let same_quote = qid >= 0 && a.in_quote_before(qid, sb);
 
-            // Count intervening distinct feasible candidates cited strictly between cand and sb
+            // Count ALL intervening non-bare citations (including ShortReporter/Supra/CaseName) strictly between cand and sb!
             let interv = if let Some((_, le)) = last_pr {
-                feasible.iter().filter(|&&(oai, ..)| {
-                    oai != ai && auths[oai].last_prior_byte(sb).is_some_and(|(os, _)| os > le)
-                }).count() as f32
+                if le < sb {
+                    let lo = all_cite_pos.partition_point(|&(s, _)| s <= le);
+                    let hi = all_cite_pos.partition_point(|&(s, _)| s < sb);
+                    if lo < hi {
+                        all_cite_pos[lo..hi].iter().filter(|&&(_, ocid)| a.cluster_id.is_none() || ocid != a.cluster_id).count() as f32
+                    } else { 0.0 }
+                } else { 0.0 }
             } else { 0.0 };
 
             // 0..12: Recency & Discourse Distance
@@ -1951,8 +2195,16 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
         mf[20] = f32::from(r.in_quote);
         mf[21] = f32::from(r.note_idx.is_some());
         mf[22] = (sb as f32 / doc_len).clamp(0.0, 1.0);
-        mf[23] = (cands.len() as f32).ln_1p() / 3.0;
-        mf[24] = f32::from(cands.len() == 1);
+        let target_note_sources = if r.form_bucket == 1 && r.name_hint.is_none() {
+            target_note_idx.map_or(0usize, |tni| {
+                let nc = rs.note_cites.get(tni as usize).map_or(0, Vec::len);
+                let np = rs.note_non_ref_parts.get(tni as usize).copied().unwrap_or(0) as usize;
+                nc.max(np)
+            })
+        } else { 0 };
+        let eff_k = cands.len().max(target_note_sources).max(if comp_jur_acronym { 2 } else { 1 });
+        mf[23] = (eff_k as f32).ln_1p() / 3.0;
+        mf[24] = f32::from(eff_k == 1);
         mf[25] = f32::from(r.explicit_year.is_some());
         let pre_trim = pre_ctx.trim_end();
         let has_det = ends_ascii_ci(pre_trim, &[" the", " this", " that", " said", " such", " same"])
@@ -2081,5 +2333,42 @@ mod tests {
         assert!(!spans.iter().any(|s| s.contains("North West Agricultural Bank Act")), "North West matched Land Bank: {spans:?}");
         // `Section 21(a)` before `, Article II of the Implementing Rules` must NOT emit bare provision
         assert!(!spans.iter().any(|s| *s == "Section 21(a)"), "Section 21(a) leaked past chained Article II of ...: {spans:?}");
+    }
+
+    #[test]
+    fn pass1_occurrence_folding_and_jurisdiction_invariants() {
+        let mut scratch = Scratch::new();
+        let pad = "The court analyzed the procedural history of the dispute carefully. ".repeat(60); // > 3.5 KB
+        let doc = format!(
+            "In White v. White Rose Food, 72 F. Supp. 2d 126 (E.D.N.Y. 1999), the court reviewed the claim. \
+             See also Ramuhovhi v President of the Republic of South Africa 2018 2 SA 1 (CC) (Ramuhovhi CC). \
+             {pad}Later, see Dushaw v. Roadway Express, Inc., 66 F.3d 129, 132 (6th Cir. 1995). \
+             As noted in White Rose Food, 72 F. Supp. 2d at 136; see also id. at 133, 138. \
+             The statute goes further than the High Court judgment in Ramuhovhi on property.\n\n\
+             30 Chan Shek Him v Hospital Authority [2014] CHKEC 980.\n\n\
+             31 (2007) 10 HKCFAR 676.\n\n\
+             34 Po Fun Chan (n 31) [15].\n\n\
+             56 Riley, 573 U.S. at 403."
+        );
+        let opts = Options {
+            detection_tier: crate::Tier::Safest,
+            resolution_tier: crate::Tier::Safest,
+            ..Options::default()
+        };
+        let (view, res) = extract_with_residuals_into(&doc, &opts, &mut scratch);
+        let white_id = view.cites().iter().find(|c| c.span.slice(&doc) == "72 F. Supp. 2d 126").expect("White Rose").id.0;
+        // 1. Pass-1 occurrence folding keeps `White Rose Food` in `id. at 133, 138`'s candidate pool despite >3.5KB gap!
+        let id_slot = res.slots.iter().find(|s| s.span.slice(&doc).starts_with("id. at 133")).expect("id. at 133 slot");
+        assert!(id_slot.cands.iter().any(|c| c.target == ResidualTarget::Cite(white_id)), "White Rose Food missing from id. pool: {:?}", id_slot.cands);
+        // 2. `High Court judgment in Ramuhovhi` must prune `Ramuhovhi (CC)` on CaseName/DefinedInstrument/LexAlias
+        assert!(!res.slots.iter().any(|s| s.span.slice(&doc) == "Ramuhovhi"), "High Court Ramuhovhi matched CC case");
+        // 3. `Po Fun Chan (n 31) [15]` must keep unstyled `(2007) 10 HKCFAR 676` in fn 31 and prune `Chan Shek Him` in fn 30!
+        let hk_id = view.cites().iter().find(|c| c.span.slice(&doc) == "(2007) 10 HKCFAR 676").expect("HKCFAR").id.0;
+        let chan_id = view.cites().iter().find(|c| c.span.slice(&doc) == "[2014] CHKEC 980").expect("Chan Shek Him").id.0;
+        let pfc = res.slots.iter().find(|s| s.span.slice(&doc).contains("Po Fun Chan")).expect("Po Fun Chan slot");
+        assert!(pfc.cands.iter().any(|c| c.target == ResidualTarget::Cite(hk_id)), "unstyled exact note 31 pruned: {:?}", pfc.cands);
+        assert!(!pfc.cands.iter().any(|c| c.target == ResidualTarget::Cite(chan_id)), "Chan Shek Him drift leaked into Po Fun Chan: {:?}", pfc.cands);
+        // 4. `56 Riley, 573 U.S. at 403.` must NOT emit a bogus `note_at_ibid` on `"at 403"`!
+        assert!(!res.slots.iter().any(|s| s.span.slice(&doc) == "at 403" && s.form_bucket == 0), "bogus note_at_ibid after U.S. dot");
     }
 }
