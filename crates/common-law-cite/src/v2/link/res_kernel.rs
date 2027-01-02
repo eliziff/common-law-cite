@@ -1291,47 +1291,6 @@ mod avx2 {
         }
     }
 
-    /// Computes in-place softmax weights and returns `(denom, sum(e * (x - mx)))` in one pass.
-    #[inline]
-    #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn softmax_inplace_avx2(scores: &mut [f32], k: usize, mx: f32) -> (f32, f32) {
-        let ptr = scores.as_mut_ptr();
-        let vmx = _mm256_set1_ps(mx);
-        let vlog2e = _mm256_set1_ps(LOG2E);
-        let (mut vden, mut vdx) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-        let mut i = 0usize;
-        while i + 8 <= k {
-            let dx = _mm256_sub_ps(_mm256_loadu_ps(ptr.add(i)), vmx);
-            let e = exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e));
-            _mm256_storeu_ps(ptr.add(i), e);
-            vden = _mm256_add_ps(vden, e);
-            vdx = _mm256_fmadd_ps(e, dx, vdx);
-            i += 8;
-        }
-        let rem = k - i;
-        if rem > 0 {
-            let mut tmp = [mx; 8];
-            for j in 0..rem { tmp[j] = *ptr.add(i + j); }
-            let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
-            let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
-            let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e)), mask);
-            vden = _mm256_add_ps(vden, e);
-            vdx = _mm256_fmadd_ps(e, dx, vdx);
-            _mm256_storeu_ps(tmp.as_mut_ptr(), e);
-            for j in 0..rem { *ptr.add(i + j) = tmp[j]; }
-        }
-        let denom = hsum_ps_avx2(vden);
-        let inv_den = denom.recip();
-        let vinv = _mm256_set1_ps(inv_den);
-        i = 0;
-        while i + 8 <= k {
-            _mm256_storeu_ps(ptr.add(i), _mm256_mul_ps(_mm256_loadu_ps(ptr.add(i)), vinv));
-            i += 8;
-        }
-        while i < k { *ptr.add(i) *= inv_den; i += 1; }
-        (denom, hsum_ps_avx2(vdx))
-    }
-
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     unsafe fn partial12(qa8: __m256, qa4: __m128, kb: *const f32) -> __m128 {
@@ -1648,53 +1607,194 @@ mod avx2 {
         }
     }
 
-    /// Accumulate `h_win[0..48]`, contiguous `w_xc[0..16]`, and optionally `w_gc[0..2]` in a single pass.
+    /// Fused per-slot softmax + weighted pool (`h_win`, `w_xc`, optional `w_gc`) across all `n` slots,
+    /// keeping `k <= 16` weights on stack (zero `sr -> p_rank` copy, zero `p_rank` reload, and skipping
+    /// dead `p_rank` writes on the final hop when `WRITE_P == false`).
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn weighted_pool48_xc16_avx2<const HAS_G: bool>(
-        h_cur: &[f32],
+    pub(super) unsafe fn pool_rank_and_summary_avx2<const HAS_G: bool, const WRITE_P: bool>(
+        n: usize,
+        slot_ranges: &[(usize, usize)],
         xc_sel_pad: &[f32],
-        p_rank: &[f32],
+        sr: &[f32],
+        h_cur: &[f32],
         g_in: *const f32,
-        cs: usize,
-        ce: usize,
-        hw_dst: &mut [f32],
-        wxc_dst: &mut [f32; 16],
-        wgc_dst: &mut [f32; 2],
+        p_rank: &mut [f32],
+        gate_in: &mut [f32],
+        k_l1p: &[f32; 17],
+        k_iln: &[f32; 17],
     ) {
-        let (mut h0, mut h1, mut h2, mut h3, mut h4, mut h5) = (
-            _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
-            _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
-        );
-        let (mut x0, mut x1) = (_mm256_setzero_ps(), _mm256_setzero_ps());
-        let (mut g0, mut g1) = (0.0f32, 0.0f32);
-        let mut hp = h_cur.as_ptr().add(cs * D_MODEL);
-        let mut xp = xc_sel_pad.as_ptr().add(cs * 16);
-        let mut gp = if HAS_G { g_in.add(cs * 10) } else { core::ptr::null() };
-        let pp = p_rank.as_ptr();
-        for c in cs..ce {
-            let p = *pp.add(c);
-            let vp = _mm256_set1_ps(p);
-            h0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp), h0);
-            h1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(8)), h1);
-            h2 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(16)), h2);
-            h3 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(24)), h3);
-            h4 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(32)), h4);
-            h5 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(40)), h5);
-            x0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp), x0);
-            x1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp.add(8)), x1);
-            if HAS_G {
-                g0 += p * (*gp.add(6) + *gp.add(7));
-                g1 += p * (*gp.add(1) + *gp.add(8));
-                gp = gp.add(10);
-            }
-            hp = hp.add(D_MODEL);
-            xp = xp.add(16);
+        let vlog2e = _mm256_set1_ps(LOG2E);
+        let (sr_p, pr_p) = (sr.as_ptr(), p_rank.as_mut_ptr());
+        let (hc_p, xs_p, gi_p) = (h_cur.as_ptr(), xc_sel_pad.as_ptr(), gate_in.as_mut_ptr());
+
+        macro_rules! accum_ptr {
+            ($wp:expr, $cs:expr, $k:expr, $hd:expr, $sr_out:expr) => {{
+                let (mut h0, mut h1, mut h2, mut h3, mut h4, mut h5) = (
+                    _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
+                    _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
+                );
+                let (mut x0, mut x1) = (_mm256_setzero_ps(), _mm256_setzero_ps());
+                let (mut g0, mut g1) = (0.0f32, 0.0f32);
+                let mut hp = hc_p.add($cs * D_MODEL);
+                let mut xp = xs_p.add($cs * 16);
+                let mut gp = if HAS_G { g_in.add($cs * 10) } else { core::ptr::null() };
+                for j in 0..$k {
+                    let p = *$wp.add(j);
+                    let vp = _mm256_set1_ps(p);
+                    h0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp), h0);
+                    h1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(8)), h1);
+                    h2 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(16)), h2);
+                    h3 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(24)), h3);
+                    h4 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(32)), h4);
+                    h5 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(40)), h5);
+                    x0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp), x0);
+                    x1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp.add(8)), x1);
+                    if HAS_G {
+                        g0 += p * (*gp.add(6) + *gp.add(7));
+                        g1 += p * (*gp.add(1) + *gp.add(8));
+                        gp = gp.add(10);
+                    }
+                    hp = hp.add(D_MODEL);
+                    xp = xp.add(16);
+                }
+                _mm256_storeu_ps($hd, h0); _mm256_storeu_ps($hd.add(8), h1); _mm256_storeu_ps($hd.add(16), h2);
+                _mm256_storeu_ps($hd.add(24), h3); _mm256_storeu_ps($hd.add(32), h4); _mm256_storeu_ps($hd.add(40), h5);
+                let mut wxc = AlignedUninit::<16>::uninit();
+                let wxc_p = wxc.as_mut_ptr();
+                _mm256_store_ps(wxc_p, x0); _mm256_store_ps(wxc_p.add(8), x1);
+                core::ptr::copy_nonoverlapping(wxc_p, $sr_out.add(5), 13);
+                if HAS_G {
+                    *$sr_out.add(18) = g0.clamp(0.0, 4.0) * 0.25;
+                    *$sr_out.add(19) = g1.clamp(0.0, 4.0) * 0.25;
+                } else {
+                    *$sr_out.add(18) = 0.0;
+                    *$sr_out.add(19) = 0.0;
+                }
+            }};
         }
-        let hd = hw_dst.as_mut_ptr();
-        _mm256_storeu_ps(hd, h0); _mm256_storeu_ps(hd.add(8), h1); _mm256_storeu_ps(hd.add(16), h2);
-        _mm256_storeu_ps(hd.add(24), h3); _mm256_storeu_ps(hd.add(32), h4); _mm256_storeu_ps(hd.add(40), h5);
-        _mm256_storeu_ps(wxc_dst.as_mut_ptr(), x0); _mm256_storeu_ps(wxc_dst.as_mut_ptr().add(8), x1);
-        if HAS_G { wgc_dst[0] = g0; wgc_dst[1] = g1; }
+
+        for i in 0..n {
+            let (cs, ce) = slot_ranges[i];
+            let k = ce - cs;
+            let hd = gi_p.add(i * 128 + 48);
+            let sr_out = hd.add(48);
+            if k == 1 {
+                if WRITE_P { *pr_p.add(cs) = 1.0; }
+                core::ptr::copy_nonoverlapping(hc_p.add(cs * D_MODEL), hd, D_MODEL);
+                *sr_out = k_l1p[1];
+                *sr_out.add(1) = 1.0; *sr_out.add(2) = 1.0; *sr_out.add(3) = 1.0; *sr_out.add(4) = 0.0;
+                core::ptr::copy_nonoverlapping(xs_p.add(cs * 16), sr_out.add(5), 13);
+                let (g0, g1) = if HAS_G { let r = g_in.add(cs * 10); (*r.add(6) + *r.add(7), *r.add(1) + *r.add(8)) } else { (0.0, 0.0) };
+                *sr_out.add(18) = g0.clamp(0.0, 4.0) * 0.25;
+                *sr_out.add(19) = g1.clamp(0.0, 4.0) * 0.25;
+                continue;
+            }
+            if k == 2 {
+                let diff = *sr_p.add(cs) - *sr_p.add(cs + 1);
+                let ad = diff.abs();
+                let denom = 1.0 + (-ad).exp();
+                let p_hi = denom.recip();
+                let p_lo = 1.0 - p_hi;
+                let w2 = if diff >= 0.0 { [p_hi, p_lo] } else { [p_lo, p_hi] };
+                if WRITE_P { *pr_p.add(cs) = w2[0]; *pr_p.add(cs + 1) = w2[1]; }
+                let ent2 = if p_lo >= 1e-7 { denom.ln() + p_lo * ad }
+                    else { -(p_hi.max(1e-7).ln() * p_hi + p_lo.max(1e-7).ln() * p_lo) };
+                accum_ptr!(w2.as_ptr(), cs, 2usize, hd, sr_out);
+                *sr_out = k_l1p[2];
+                *sr_out.add(1) = 0.0;
+                *sr_out.add(2) = p_hi;
+                *sr_out.add(3) = p_hi - p_lo;
+                *sr_out.add(4) = ent2.max(0.0) * k_iln[2];
+                continue;
+            }
+            if k <= 16 {
+                let (mut mx1, mut mx2) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+                for j in 0..k {
+                    let v = *sr_p.add(cs + j);
+                    if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
+                }
+                let vmx = _mm256_set1_ps(mx1);
+                let mut w_buf = AlignedUninit::<16>::uninit();
+                let wb = w_buf.as_mut_ptr();
+                let (denom, sum_e_dx) = if k <= 8 {
+                    let mut tmp = [mx1; 8];
+                    for j in 0..k { tmp[j] = *sr_p.add(cs + j); }
+                    let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[k].as_ptr() as *const __m256i));
+                    let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
+                    let e = _mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vlog2e)), mask);
+                    let d0 = hsum_ps_avx2(e);
+                    let s0 = hsum_ps_avx2(_mm256_mul_ps(e, dx));
+                    let w = _mm256_mul_ps(e, _mm256_set1_ps(d0.recip()));
+                    _mm256_store_ps(wb, w);
+                    if WRITE_P {
+                        _mm256_storeu_ps(tmp.as_mut_ptr(), w);
+                        for j in 0..k { *pr_p.add(cs + j) = tmp[j]; }
+                    }
+                    (d0, s0)
+                } else {
+                    let dx0 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx);
+                    let e0 = exp2_ps_avx2(_mm256_mul_ps(dx0, vlog2e));
+                    let rem = k - 8;
+                    let (e1, dx1) = if rem == 8 {
+                        let dx1 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx);
+                        (exp2_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), dx1)
+                    } else {
+                        let mut tmp = [mx1; 8];
+                        for j in 0..rem { tmp[j] = *sr_p.add(cs + 8 + j); }
+                        let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
+                        let dx1 = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
+                        (_mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), mask), dx1)
+                    };
+                    let d0 = hsum_ps_avx2(_mm256_add_ps(e0, e1));
+                    let s0 = hsum_ps_avx2(_mm256_fmadd_ps(e1, dx1, _mm256_mul_ps(e0, dx0)));
+                    let vinv = _mm256_set1_ps(d0.recip());
+                    let (w0, w1) = (_mm256_mul_ps(e0, vinv), _mm256_mul_ps(e1, vinv));
+                    _mm256_store_ps(wb, w0);
+                    _mm256_store_ps(wb.add(8), w1);
+                    if WRITE_P {
+                        _mm256_storeu_ps(pr_p.add(cs), w0);
+                        if rem == 8 {
+                            _mm256_storeu_ps(pr_p.add(cs + 8), w1);
+                        } else {
+                            let mut tmp = [0.0f32; 8];
+                            _mm256_storeu_ps(tmp.as_mut_ptr(), w1);
+                            for j in 0..rem { *pr_p.add(cs + 8 + j) = tmp[j]; }
+                        }
+                    }
+                    (d0, s0)
+                };
+                let inv = denom.recip();
+                let top2 = (mx2 - mx1).exp() * inv;
+                let ent = (denom.ln() - sum_e_dx * inv).max(0.0);
+                accum_ptr!(wb, cs, k, hd, sr_out);
+                *sr_out = k_l1p[k];
+                *sr_out.add(1) = 0.0;
+                *sr_out.add(2) = inv;
+                *sr_out.add(3) = inv - top2;
+                *sr_out.add(4) = ent * k_iln[k];
+                continue;
+            }
+            // Synthetic k > 16 fallback
+            let (mut mx1, mut mx2) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+            for c in cs..ce {
+                let v = *sr_p.add(c);
+                *pr_p.add(c) = v;
+                if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
+            }
+            let (denom, sum_e_dx) = super::softmax_inplace_scalar(&mut p_rank[cs..ce], mx1);
+            let inv = denom.recip();
+            let (mut w_xc, mut w_gc) = ([0.0f32; 16], [0.0f32; 2]);
+            let g_opt = if HAS_G { Some(core::slice::from_raw_parts(g_in, ce * 10)) } else { None };
+            super::weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_opt, cs, ce, &mut gate_in[i * 128 + 48..i * 128 + 96], &mut w_xc, &mut w_gc);
+            let kf = k as f32;
+            let sro = &mut gate_in[i * 128 + 96..i * 128 + 116];
+            sro[0] = kf.ln_1p() / 3.0; sro[1] = 0.0; sro[2] = inv;
+            sro[3] = inv - (mx2 - mx1).exp() * inv;
+            sro[4] = (denom.ln() - sum_e_dx * inv).max(0.0) * (kf + 1.0).ln().recip();
+            sro[5..18].copy_from_slice(&w_xc[..13]);
+            sro[18] = w_gc[0].clamp(0.0, 4.0) * 0.25;
+            sro[19] = w_gc[1].clamp(0.0, 4.0) * 0.25;
+        }
     }
 }
 
@@ -1780,26 +1880,6 @@ fn run_g_proj_fused(avx: bool, g_in: &[f32], h1: &[f32], rows: usize, w: &Packed
         linear_scalar(g_in, rows, w, &mut ln_s, false, false);
         layernorm_scalar(&ln_s, rows, ln, out, true, Some(h1));
     });
-}
-
-#[inline]
-fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> (f32, f32) {
-    dispatch_avx!(avx, avx2::softmax_inplace_avx2(buf, buf.len(), mx), softmax_inplace_scalar(buf, mx))
-}
-
-#[inline]
-fn run_weighted_pool48_xc16(
-    avx: bool, h_cur: &[f32], xc_sel_pad: &[f32], p_rank: &[f32], g_in: Option<&[f32]>,
-    cs: usize, ce: usize, hw: &mut [f32], w_xc: &mut [f32; 16], w_gc: &mut [f32; 2],
-) {
-    dispatch_avx!(
-        avx,
-        match g_in {
-            Some(gp) => avx2::weighted_pool48_xc16_avx2::<true>(h_cur, xc_sel_pad, p_rank, gp.as_ptr(), cs, ce, hw, w_xc, w_gc),
-            None => avx2::weighted_pool48_xc16_avx2::<false>(h_cur, xc_sel_pad, p_rank, core::ptr::null(), cs, ce, hw, w_xc, w_gc),
-        },
-        weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, w_xc, w_gc)
-    );
 }
 
 #[inline]
@@ -2187,10 +2267,23 @@ fn pool_rank_and_summary(
     sr: &[f32],
     h_cur: &[f32],
     g_in: Option<&[f32]>,
+    write_p_rank: bool,
     p_rank: &mut [f32],
     gate_in: &mut [f32],
 ) {
     let (k_l1p, k_iln) = k_log_lut();
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx {
+        unsafe {
+            match (g_in, write_p_rank) {
+                (Some(gp), true) => avx2::pool_rank_and_summary_avx2::<true, true>(n, slot_ranges, xc_sel_pad, sr, h_cur, gp.as_ptr(), p_rank, gate_in, k_l1p, k_iln),
+                (Some(gp), false) => avx2::pool_rank_and_summary_avx2::<true, false>(n, slot_ranges, xc_sel_pad, sr, h_cur, gp.as_ptr(), p_rank, gate_in, k_l1p, k_iln),
+                (None, _) => avx2::pool_rank_and_summary_avx2::<false, true>(n, slot_ranges, xc_sel_pad, sr, h_cur, core::ptr::null(), p_rank, gate_in, k_l1p, k_iln),
+            }
+        }
+        return;
+    }
+    let _ = avx;
     for i in 0..n {
         let (cs, ce) = slot_ranges[i];
         let k = ce - cs;
@@ -2199,7 +2292,7 @@ fn pool_rank_and_summary(
         let (hw, s_rest) = rest.split_at_mut(48);
         let sr_out = &mut s_rest[..20];
         if k == 1 {
-            p_rank[cs] = 1.0;
+            if write_p_rank { p_rank[cs] = 1.0; }
             hw.copy_from_slice(&h_cur[cs * D_MODEL..(cs + 1) * D_MODEL]);
             sr_out[0] = k_l1p[1];
             sr_out[1] = 1.0; sr_out[2] = 1.0; sr_out[3] = 1.0; sr_out[4] = 0.0;
@@ -2228,7 +2321,7 @@ fn pool_rank_and_summary(
                 p_rank[c] = v;
                 if v >= mx1 { mx2 = mx1; mx1 = v; } else if v > mx2 { mx2 = v; }
             }
-            let (denom, sum_e_dx) = run_softmax_inplace(avx, &mut p_rank[cs..ce], mx1);
+            let (denom, sum_e_dx) = softmax_inplace_scalar(&mut p_rank[cs..ce], mx1);
             let inv = denom.recip();
             let top2 = (mx2 - mx1).exp() * inv;
             (inv, inv - top2, (denom.ln() - sum_e_dx * inv).max(0.0))
@@ -2236,7 +2329,7 @@ fn pool_rank_and_summary(
 
         let mut w_xc = [0.0f32; 16];
         let mut w_gc = [0.0f32; 2];
-        run_weighted_pool48_xc16(avx, h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
+        weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
         let (l1p, iln) = if k <= 16 { (k_l1p[k], k_iln[k]) } else { let kf = k as f32; (kf.ln_1p() / 3.0, (kf + 1.0).ln().recip()) };
         sr_out[0] = l1p;
         sr_out[1] = 0.0;
@@ -2422,7 +2515,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     tick!(pool_init, {
         pool_rank_and_summary(
             avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
-            &scratch.s1, &scratch.h1, None, &mut scratch.p_rank, &mut scratch.gate_in,
+            &scratch.s1, &scratch.h1, None, true, &mut scratch.p_rank, &mut scratch.gate_in,
         );
         for i in 0..n {
             let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
@@ -2451,7 +2544,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         tick!(pool_gate, {
             pool_rank_and_summary(
                 avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
-                &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), &mut scratch.p_rank, &mut scratch.gate_in,
+                &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), hop + 1 < HOPS, &mut scratch.p_rank, &mut scratch.gate_in,
             );
             compute_1d_loo_means(n, hop == 0, scratch);
             run_gate_mlp_fused(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &weights.gate_mlp_ln, &weights.gate_mlp_out, &mut scratch.z_g);
