@@ -684,13 +684,14 @@ mod avx2 {
         for j in 0..rem { tmp[j] = *src.add(j); }
         let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[rem].as_ptr() as *const __m256i));
         let dx = _mm256_sub_ps(_mm256_loadu_ps(tmp.as_ptr()), vmx);
-        (_mm256_and_ps(exp2_ps_avx2(_mm256_mul_ps(dx, vsc)), mask), dx)
+        (_mm256_and_ps(exp2_nonpos_ps_avx2(_mm256_mul_ps(dx, vsc)), mask), dx)
     }
 
+    /// Fast full-accuracy `2^t` for `t <= 0.0` (omits upper `min(127.0)` clamp for softmax callers).
     #[inline]
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn exp2_ps_avx2(t: __m256) -> __m256 {
-        let tc = _mm256_min_ps(_mm256_max_ps(t, _mm256_set1_ps(-126.0)), _mm256_set1_ps(127.0));
+    unsafe fn exp2_nonpos_ps_avx2(t: __m256) -> __m256 {
+        let tc = _mm256_max_ps(t, _mm256_set1_ps(-126.0));
         let n = _mm256_round_ps(tc, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
         let f = _mm256_sub_ps(tc, n);
         let f2 = _mm256_mul_ps(f, f);
@@ -703,6 +704,14 @@ mod avx2 {
         let ni = _mm256_cvtps_epi32(n);
         let pow2 = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_add_epi32(ni, _mm256_set1_epi32(127)), 23));
         _mm256_mul_ps(p, pow2)
+    }
+
+    /// Fast full-accuracy `2^t` via round-to-nearest + degree-5 minimax polynomial on `[-0.5, 0.5]`.
+    /// Max relative error `< 1.1e-7`.
+    #[inline]
+    #[target_feature(enable = "avx2,fma")]
+    pub(super) unsafe fn exp2_ps_avx2(t: __m256) -> __m256 {
+        exp2_nonpos_ps_avx2(_mm256_min_ps(t, _mm256_set1_ps(127.0)))
     }
 
     #[cfg(test)]
@@ -1493,7 +1502,8 @@ mod avx2 {
                 let mut kt_buf = AlignedUninit::<{ D_HEAD * 8 }>::uninit();
                 let kt = kt_buf.as_mut_ptr();
                 macro_rules! sm8 { ($s:expr) => {{
-                    let e = _mm256_and_ps(exp2_ps_avx2(_mm256_sub_ps($s, hmax_bcast_avx2(_mm256_blendv_ps(neg_inf, $s, mask)))), mask);
+                    let sm = _mm256_blendv_ps(neg_inf, $s, mask);
+                    let e = _mm256_and_ps(exp2_nonpos_ps_avx2(_mm256_sub_ps(sm, hmax_bcast_avx2(sm))), mask);
                     _mm256_mul_ps(e, rcp_nr_avx2(hsum_bcast_avx2(e)))
                 }}; }
                 for h in 0..N_HEADS {
@@ -1549,8 +1559,8 @@ mod avx2 {
                         macro_rules! sm16 { ($sa:expr, $sb:expr) => {{
                             let sb_m = if $full { $sb } else { _mm256_blendv_ps(neg_inf, $sb, mask1) };
                             let vmx = hmax_bcast_avx2(_mm256_max_ps($sa, sb_m));
-                            let ea = exp2_ps_avx2(_mm256_sub_ps($sa, vmx));
-                            let eb_raw = exp2_ps_avx2(_mm256_sub_ps($sb, vmx));
+                            let ea = exp2_nonpos_ps_avx2(_mm256_sub_ps($sa, vmx));
+                            let eb_raw = exp2_nonpos_ps_avx2(_mm256_sub_ps(sb_m, vmx));
                             let eb = if $full { eb_raw } else { _mm256_and_ps(eb_raw, mask1) };
                             let inv = rcp_nr_avx2(hsum_bcast_avx2(_mm256_add_ps(ea, eb)));
                             (_mm256_mul_ps(ea, inv), _mm256_mul_ps(eb, inv))
@@ -1741,11 +1751,11 @@ mod avx2 {
                     (d0, s0, inv0)
                 } else {
                     let dx0 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx);
-                    let e0 = exp2_ps_avx2(_mm256_mul_ps(dx0, vlog2e));
+                    let e0 = exp2_nonpos_ps_avx2(_mm256_mul_ps(dx0, vlog2e));
                     let rem = k - 8;
                     let (e1, dx1) = if rem == 8 {
                         let dx1 = _mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx);
-                        (exp2_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), dx1)
+                        (exp2_nonpos_ps_avx2(_mm256_mul_ps(dx1, vlog2e)), dx1)
                     } else {
                         exp2_tail_avx2(sr_p.add(cs + 8), rem, mx1, vmx, vlog2e)
                     };
@@ -1821,10 +1831,10 @@ mod avx2 {
                 let denom = if k <= 8 {
                     hsum_ps_avx2(exp2_tail_avx2(sr_p.add(cs), k, mx1, vmx, vsc).0)
                 } else {
-                    let e0 = exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx), vsc));
+                    let e0 = exp2_nonpos_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs)), vmx), vsc));
                     let rem = k - 8;
                     let e1 = if rem == 8 {
-                        exp2_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx), vsc))
+                        exp2_nonpos_ps_avx2(_mm256_mul_ps(_mm256_sub_ps(_mm256_loadu_ps(sr_p.add(cs + 8)), vmx), vsc))
                     } else {
                         exp2_tail_avx2(sr_p.add(cs + 8), rem, mx1, vmx, vsc).0
                     };
