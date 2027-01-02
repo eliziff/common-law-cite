@@ -861,7 +861,7 @@ mod avx2 {
         }};
     }
 
-    /// 6-row (or 2/1-row tail) x 16-col (or 8-col tail) packed micro-kernel step.
+    /// 1-to-6-row x 16-col packed micro-kernel step (single generic `@impl` arm).
     macro_rules! gemm_tile16 {
         ($x_ptr:expr, $y_ptr:expr, $k_dim:expr, $out_dim:expr, $o:expr, $panel_base:expr,
          $b0:expr, $b1:expr, $has_b:expr, $acc:expr, [$($r:tt),+]) => {{
@@ -869,135 +869,38 @@ mod avx2 {
             let _ = &mut wp;
             gemm_tile16!(@rows $x_ptr, $y_ptr, $k_dim, $out_dim, $o, wp, $b0, $b1, $has_b, $acc, [$($r),+])
         }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3,4,5]) => {{
-            let (x0, x1, x2, x3, x4, x5) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd), $x.add(4*$kd), $x.add(5*$kd));
-            let (y0, y1, y2, y3, y4, y5) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od), $y.add(4*$od), $y.add(5*$od));
-            let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21, mut c30, mut c31, mut c40, mut c41, mut c50, mut c51) =
-                if $acc {
-                    let mut t = (
-                        _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
-                        _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
-                        _mm256_loadu_ps(y2.add($o)), _mm256_loadu_ps(y2.add($o+8)),
-                        _mm256_loadu_ps(y3.add($o)), _mm256_loadu_ps(y3.add($o+8)),
-                        _mm256_loadu_ps(y4.add($o)), _mm256_loadu_ps(y4.add($o+8)),
-                        _mm256_loadu_ps(y5.add($o)), _mm256_loadu_ps(y5.add($o+8)),
-                    );
-                    if $hb {
-                        t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1);
-                        t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1);
-                        t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b1);
-                        t.6 = _mm256_add_ps(t.6, $b0); t.7 = _mm256_add_ps(t.7, $b1);
-                        t.8 = _mm256_add_ps(t.8, $b0); t.9 = _mm256_add_ps(t.9, $b1);
-                        t.10 = _mm256_add_ps(t.10, $b0); t.11 = _mm256_add_ps(t.11, $b1);
-                    }
-                    t
-                } else { ($b0, $b1, $b0, $b1, $b0, $b1, $b0, $b1, $b0, $b1, $b0, $b1) };
-            for k in 0..$kd {
-                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
-                $wp = $wp.add(16);
-                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
-                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
-                let v2 = _mm256_broadcast_ss(&*x2.add(k)); c20 = _mm256_fmadd_ps(v2, w0, c20); c21 = _mm256_fmadd_ps(v2, w1, c21);
-                let v3 = _mm256_broadcast_ss(&*x3.add(k)); c30 = _mm256_fmadd_ps(v3, w0, c30); c31 = _mm256_fmadd_ps(v3, w1, c31);
-                let v4 = _mm256_broadcast_ss(&*x4.add(k)); c40 = _mm256_fmadd_ps(v4, w0, c40); c41 = _mm256_fmadd_ps(v4, w1, c41);
-                let v5 = _mm256_broadcast_ss(&*x5.add(k)); c50 = _mm256_fmadd_ps(v5, w0, c50); c51 = _mm256_fmadd_ps(v5, w1, c51);
-            }
-            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
-            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
-            _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
-            _mm256_storeu_ps(y3.add($o), c30); _mm256_storeu_ps(y3.add($o+8), c31);
-            _mm256_storeu_ps(y4.add($o), c40); _mm256_storeu_ps(y4.add($o+8), c41);
-            _mm256_storeu_ps(y5.add($o), c50); _mm256_storeu_ps(y5.add($o+8), c51);
-        }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3]) => {{
-            let (x0, x1, x2, x3) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd));
-            let (y0, y1, y2, y3) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od));
-            let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21, mut c30, mut c31) = if $acc {
-                let mut t = (
-                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
-                    _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
-                    _mm256_loadu_ps(y2.add($o)), _mm256_loadu_ps(y2.add($o+8)),
-                    _mm256_loadu_ps(y3.add($o)), _mm256_loadu_ps(y3.add($o+8)),
-                );
-                if $hb {
-                    t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1); t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1);
-                    t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b1); t.6 = _mm256_add_ps(t.6, $b0); t.7 = _mm256_add_ps(t.7, $b1);
-                }
-                t
-            } else { ($b0, $b1, $b0, $b1, $b0, $b1, $b0, $b1) };
-            for k in 0..$kd {
-                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
-                $wp = $wp.add(16);
-                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
-                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
-                let v2 = _mm256_broadcast_ss(&*x2.add(k)); c20 = _mm256_fmadd_ps(v2, w0, c20); c21 = _mm256_fmadd_ps(v2, w1, c21);
-                let v3 = _mm256_broadcast_ss(&*x3.add(k)); c30 = _mm256_fmadd_ps(v3, w0, c30); c31 = _mm256_fmadd_ps(v3, w1, c31);
-            }
-            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
-            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
-            _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
-            _mm256_storeu_ps(y3.add($o), c30); _mm256_storeu_ps(y3.add($o+8), c31);
-        }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2]) => {{
-            let (x0, x1, x2) = ($x, $x.add($kd), $x.add(2*$kd));
-            let (y0, y1, y2) = ($y, $y.add($od), $y.add(2*$od));
-            let (mut c00, mut c01, mut c10, mut c11, mut c20, mut c21) = if $acc {
-                let mut t = (
-                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
-                    _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
-                    _mm256_loadu_ps(y2.add($o)), _mm256_loadu_ps(y2.add($o+8)),
-                );
-                if $hb {
-                    t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1);
-                    t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1);
-                    t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b1);
-                }
-                t
-            } else { ($b0, $b1, $b0, $b1, $b0, $b1) };
-            for k in 0..$kd {
-                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
-                $wp = $wp.add(16);
-                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
-                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
-                let v2 = _mm256_broadcast_ss(&*x2.add(k)); c20 = _mm256_fmadd_ps(v2, w0, c20); c21 = _mm256_fmadd_ps(v2, w1, c21);
-            }
-            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
-            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
-            _mm256_storeu_ps(y2.add($o), c20); _mm256_storeu_ps(y2.add($o+8), c21);
-        }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1]) => {{
-            let (x0, x1) = ($x, $x.add($kd));
-            let (y0, y1) = ($y, $y.add($od));
-            let (mut c00, mut c01, mut c10, mut c11) = if $acc {
-                let mut t = (
-                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y0.add($o+8)),
-                    _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y1.add($o+8)),
-                );
-                if $hb { t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b1); t.2 = _mm256_add_ps(t.2, $b0); t.3 = _mm256_add_ps(t.3, $b1); }
-                t
-            } else { ($b0, $b1, $b0, $b1) };
-            for k in 0..$kd {
-                let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
-                $wp = $wp.add(16);
-                let v0 = _mm256_broadcast_ss(&*x0.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
-                let v1 = _mm256_broadcast_ss(&*x1.add(k)); c10 = _mm256_fmadd_ps(v1, w0, c10); c11 = _mm256_fmadd_ps(v1, w1, c11);
-            }
-            _mm256_storeu_ps(y0.add($o), c00); _mm256_storeu_ps(y0.add($o+8), c01);
-            _mm256_storeu_ps(y1.add($o), c10); _mm256_storeu_ps(y1.add($o+8), c11);
-        }};
-        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0]) => {{
-            let (mut c00, mut c01) = if $acc {
-                let (mut a0, mut a1) = (_mm256_loadu_ps($y.add($o)), _mm256_loadu_ps($y.add($o+8)));
+        (@impl $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [$(($r:expr, $xr:ident, $yr:ident, $c0:ident, $c1:ident)),+]) => {{
+            $(let ($xr, $yr) = ($x.add($r * $kd), $y.add($r * $od));)+
+            $(let (mut $c0, mut $c1) = if $acc {
+                let (mut a0, mut a1) = (_mm256_loadu_ps($yr.add($o)), _mm256_loadu_ps($yr.add($o + 8)));
                 if $hb { a0 = _mm256_add_ps(a0, $b0); a1 = _mm256_add_ps(a1, $b1); }
                 (a0, a1)
-            } else { ($b0, $b1) };
+            } else { ($b0, $b1) };)+
             for k in 0..$kd {
                 let (w0, w1) = (_mm256_loadu_ps($wp), _mm256_loadu_ps($wp.add(8)));
                 $wp = $wp.add(16);
-                let v0 = _mm256_broadcast_ss(&*$x.add(k)); c00 = _mm256_fmadd_ps(v0, w0, c00); c01 = _mm256_fmadd_ps(v0, w1, c01);
+                $(let v = _mm256_broadcast_ss(&*$xr.add(k)); $c0 = _mm256_fmadd_ps(v, w0, $c0); $c1 = _mm256_fmadd_ps(v, w1, $c1);)+
             }
-            _mm256_storeu_ps($y.add($o), c00); _mm256_storeu_ps($y.add($o+8), c01);
+            $(_mm256_storeu_ps($yr.add($o), $c0); _mm256_storeu_ps($yr.add($o + 8), $c1);)+
         }};
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3,4,5]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01),(1,x1,y1,c10,c11),(2,x2,y2,c20,c21),(3,x3,y3,c30,c31),(4,x4,y4,c40,c41),(5,x5,y5,c50,c51)])
+        };
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3,4]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01),(1,x1,y1,c10,c11),(2,x2,y2,c20,c21),(3,x3,y3,c30,c31),(4,x4,y4,c40,c41)])
+        };
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2,3]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01),(1,x1,y1,c10,c11),(2,x2,y2,c20,c21),(3,x3,y3,c30,c31)])
+        };
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1,2]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01),(1,x1,y1,c10,c11),(2,x2,y2,c20,c21)])
+        };
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0,1]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01),(1,x1,y1,c10,c11)])
+        };
+        (@rows $x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $wp:expr, $b0:expr, $b1:expr, $hb:expr, $acc:expr, [0]) => {
+            gemm_tile16!(@impl $x, $y, $kd, $od, $o, $wp, $b0, $b1, $hb, $acc, [(0,x0,y0,c00,c01)])
+        };
     }
 
     macro_rules! gemm_tail8 {
@@ -1120,10 +1023,7 @@ mod avx2 {
                 2 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1]),
                 3 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2]),
                 4 => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3]),
-                _ => {
-                    gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2]);
-                    gemm_tile16!(x_ptr.add((r + 3) * D_MODEL), y_ptr.add((r + 3) * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1]);
-                }
+                _ => gemm_tile16!(x_ptr.add(r * D_MODEL), y_ptr.add(r * OUT_DIM), D_MODEL, OUT_DIM, o, panel, zero, zero, false, ACC, [0,1,2,3,4]),
             }
         }
     }
@@ -1541,6 +1441,18 @@ mod avx2 {
             }};
         }
 
+        macro_rules! store_4q {
+            ($op:expr, $cs_a:expr, $q_off:expr, $a08:expr, $a18:expr, $a28:expr, $a38:expr, $a04_14:expr, $a24_34:expr) => {{
+                let (o0, o1, o2, o3) = (
+                    $op.add($cs_a * D_MODEL + $q_off), $op.add(($cs_a + 1) * D_MODEL + $q_off),
+                    $op.add(($cs_a + 2) * D_MODEL + $q_off), $op.add(($cs_a + 3) * D_MODEL + $q_off),
+                );
+                _mm256_storeu_ps(o0, $a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128($a04_14));
+                _mm256_storeu_ps(o1, $a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps($a04_14, 1));
+                _mm256_storeu_ps(o2, $a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128($a24_34));
+                _mm256_storeu_ps(o3, $a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps($a24_34, 1));
+            }};
+        }
         let neg_inf = _mm256_set1_ps(-1e30_f32);
         let (qkv_ptr, out_ptr) = (qkv.as_ptr(), out.as_mut_ptr());
         let mut scores_heap = Vec::new();
@@ -1621,14 +1533,7 @@ mod avx2 {
                         let (mut a08, mut a18, mut a28, mut a38) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase, k);
-                        let (o0, o1, o2, o3) = (
-                            out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
-                            out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
-                        );
-                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
-                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
-                        _mm256_storeu_ps(o2, a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128(a24_34));
-                        _mm256_storeu_ps(o3, a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps(a24_34, 1));
+                        store_4q!(out_ptr, cs + a, q_off, a08, a18, a28, a38, a04_14, a24_34);
                         a += 4;
                     }
                     while a < k {
@@ -1690,14 +1595,7 @@ mod avx2 {
                         let (mut a04_14, mut a24_34) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wap, vbase, 8);
                         accum_half8_4q!(a08, a18, a28, a38, a04_14, a24_34, wbp, vbase.add(8 * 144), rem);
-                        let (o0, o1, o2, o3) = (
-                            out_ptr.add((cs + a) * D_MODEL + q_off), out_ptr.add((cs + a + 1) * D_MODEL + q_off),
-                            out_ptr.add((cs + a + 2) * D_MODEL + q_off), out_ptr.add((cs + a + 3) * D_MODEL + q_off),
-                        );
-                        _mm256_storeu_ps(o0, a08); _mm_storeu_ps(o0.add(8), _mm256_castps256_ps128(a04_14));
-                        _mm256_storeu_ps(o1, a18); _mm_storeu_ps(o1.add(8), _mm256_extractf128_ps(a04_14, 1));
-                        _mm256_storeu_ps(o2, a28); _mm_storeu_ps(o2.add(8), _mm256_castps256_ps128(a24_34));
-                        _mm256_storeu_ps(o3, a38); _mm_storeu_ps(o3.add(8), _mm256_extractf128_ps(a24_34, 1));
+                        store_4q!(out_ptr, cs + a, q_off, a08, a18, a28, a38, a04_14, a24_34);
                         a += 4;
                     }
                     while a < k {
