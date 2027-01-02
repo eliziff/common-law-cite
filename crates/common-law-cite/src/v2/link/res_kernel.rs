@@ -2057,23 +2057,30 @@ fn run_set_attn_block<const PROFILED: bool>(
     rank_head: Option<(&F32Head, Option<&[f32]>, &mut [f32])>,
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
+    macro_rules! time_step {
+        ($slot:tt, $body:block) => {{
+            let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+            $body
+            if let (Some(t), Some(pair)) = (t0, prof_gemm_attn.as_mut()) { *pair.$slot += t.elapsed().as_secs_f64(); }
+        }};
+    }
     {
         let mut io_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
         let mut qkv_buf = AlignedUninit::<{ QKV_CAP * 3 * D_MODEL }>::uninit();
 
         // 1. `k == 1` partition: chunked L1D-resident `ln1 -> w_ov` (zero attention!)
         if m1_end > 0 {
-            let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            let mut base = 0usize;
-            while base < m1_end {
-                let rem = (m1_end - base).min(QKV_CAP);
-                let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
-                let ln_s = unsafe { io_buf.as_mut_slice(rem * D_MODEL) };
-                run_layernorm::<false>(avx, hs, rem, &blk.ln1, ln_s);
-                run_linear_k48_nobias::<48, true>(avx, ln_s, rem, &blk.w_ov, hs);
-                base += rem;
-            }
-            if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+            time_step!(0, {
+                let mut base = 0usize;
+                while base < m1_end {
+                    let rem = (m1_end - base).min(QKV_CAP);
+                    let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
+                    let ln_s = unsafe { io_buf.as_mut_slice(rem * D_MODEL) };
+                    run_layernorm::<false>(avx, hs, rem, &blk.ln1, ln_s);
+                    run_linear_k48_nobias::<48, true>(avx, ln_s, rem, &blk.w_ov, hs);
+                    base += rem;
+                }
+            });
         }
 
         // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP`; reuse `io_buf` for `ln1` and `attn_out` (48 KiB total!).
@@ -2094,27 +2101,19 @@ fn run_set_attn_block<const PROFILED: bool>(
                 (&mut io_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL])
             };
 
-            let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_layernorm::<false>(avx, hs, rows, &blk.ln1, io_s);
-            run_linear_k48_nobias::<144, false>(avx, io_s, rows, &blk.qkv, qkv_s);
-            if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
-
-            let t1 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, io_s);
-            if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
-
-            let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_linear_k48_nobias::<48, true>(avx, io_s, rows, &blk.proj, hs);
-            if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+            time_step!(0, {
+                run_layernorm::<false>(avx, hs, rows, &blk.ln1, io_s);
+                run_linear_k48_nobias::<144, false>(avx, io_s, rows, &blk.qkv, qkv_s);
+            });
+            time_step!(1, { run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, io_s); });
+            time_step!(0, { run_linear_k48_nobias::<48, true>(avx, io_s, rows, &blk.proj, hs); });
 
             si = sj;
         }
     }
 
     // 3. Full-doc L1D-resident fused FFN (no slot-boundary fragmentation!)
-    let t3 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-    run_ffn_fused(avx, h, m, blk, rank_head);
-    if let (Some(t), Some((tg, _))) = (t3, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+    time_step!(0, { run_ffn_fused(avx, h, m, blk, rank_head); });
 }
 
 // ---------------------------------------------------------------------------
