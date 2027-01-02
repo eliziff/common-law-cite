@@ -1474,7 +1474,6 @@ mod avx2 {
         }
         let neg_inf = _mm256_set1_ps(-1e30_f32);
         let (qkv_ptr, out_ptr) = (qkv.as_ptr(), out.as_mut_ptr());
-        let mut scores_heap = Vec::new();
 
         for &(cs_raw, ce_raw) in slot_ranges {
             let (cs, ce) = (cs_raw - shift, ce_raw - shift);
@@ -1671,35 +1670,8 @@ mod avx2 {
                 continue;
             }
 
-            // General fallback for synthetic k > 16 (W_q already includes scale * log2(e))
-            scores_heap.resize(k, 0.0);
-            let ln2 = core::f32::consts::LN_2;
-            let (vs8, vs4) = (_mm256_set1_ps(ln2), _mm_set1_ps(ln2));
-            for h in 0..N_HEADS {
-                let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
-                for a in 0..k {
-                    let qa = qkv_ptr.add((cs + a) * 144 + q_off);
-                    let (qa8, qa4) = (_mm256_mul_ps(_mm256_loadu_ps(qa), vs8), _mm_mul_ps(_mm_loadu_ps(qa.add(8)), vs4));
-                    let mut mx = f32::NEG_INFINITY;
-                    for b in 0..k {
-                        let s4 = partial12(qa8, qa4, qkv_ptr.add((cs + b) * 144 + k_off));
-                        let sh = _mm_movehdup_ps(s4);
-                        let s2 = _mm_add_ps(s4, sh);
-                        let sc = _mm_cvtss_f32(_mm_add_ss(s2, _mm_movehl_ps(sh, s2)));
-                        scores_heap[b] = sc;
-                        if sc > mx { mx = sc; }
-                    }
-                    let _ = softmax_inplace_avx2(&mut scores_heap[..k], k, mx);
-                    let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
-                    for b in 0..k {
-                        let w = _mm256_broadcast_ss(&scores_heap[b]);
-                        let vb = qkv_ptr.add((cs + b) * 144 + v_off);
-                        a8 = _mm256_fmadd_ps(w, _mm256_loadu_ps(vb), a8);
-                        a4 = _mm_fmadd_ps(_mm256_castps256_ps128(w), _mm_loadu_ps(vb.add(8)), a4);
-                    }
-                    store_1q!(out_ptr, cs + a, q_off, a8, a4);
-                }
-            }
+            // Synthetic k > 16 fallback (`RESIDUAL_MAX_CANDS == 16` guarantees k <= 16 on real inputs).
+            super::set_attention_scalar(qkv, &[(cs_raw, ce_raw)], shift, out);
         }
     }
 
