@@ -48,6 +48,8 @@ caribbean = []
 # US reporters, journals and laws (legal-grammar's eyecite/reporters-db extractors) and CourtListener.
 us = []
 binding-types = ["dep:ts-rs", "common-law-cite-model/binding-types"]
+# Optional embedded INT8 neural residual resolver (off by default; pure-Rust AVX2/scalar kernel).
+residual-model = []
 # This package's programs link the engine's data.
 data = ["dep:common-law-cite-data"]
 

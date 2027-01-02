@@ -4,6 +4,8 @@ pub mod cluster;
 pub mod norm;
 pub mod parts;
 pub mod ref_pass;
+#[cfg(feature = "residual-model")]
+pub mod res_kernel;
 pub mod residual;
 pub mod resolve;
 
@@ -124,6 +126,8 @@ pub struct Scratch {
     pub(crate) raw_to_out: Vec<u32>, pub(crate) priority: Vec<String>,
     pub(crate) tmp_note_refs: Vec<(usize, u32)>, pub(crate) tmp_pin_ranges: Vec<(u32, u16)>,
     pub(crate) tmp_is_target: Vec<bool>, pub(crate) tmp_url_counts: crate::fx::FxMap<u64, u32>,
+    #[cfg(feature = "residual-model")]
+    pub(crate) res_kernel_scratch: res_kernel::ResKernelScratch,
 }
 impl Scratch {
     pub fn new() -> Self { Self::default() }
@@ -427,6 +431,17 @@ pub fn extract_into<'a>(text: &'a str, opts: &Options, scratch: &'a mut Scratch)
         let scan = DocScan::scan_with_bufs(text, SimdMode::Auto, &mut scratch.scan_bufs);
         parse::parse_all_into(&scan, opts, &mut scratch.parsed);
         run_stage3_on_parsed(&scan, opts, opts.notes.as_deref(), opts.units.as_deref(), scratch);
+        #[cfg(feature = "residual-model")]
+        if let Some(mode) = opts.residual_mode {
+            if opts.resolve {
+                let rdoc = residual::build_residuals(&scan, opts, scratch);
+                let weights = res_kernel::CiteResWeights::embedded();
+                let _ = res_kernel::score_doc(weights, &rdoc, SimdMode::Auto, &mut scratch.res_kernel_scratch);
+                let preds = std::mem::take(&mut scratch.res_kernel_scratch.preds);
+                res_kernel::apply_predictions_to_scratch(&rdoc, &preds, mode.thresholds(), scratch);
+                scratch.res_kernel_scratch.preds = preds;
+            }
+        }
         scan.recycle(&mut scratch.scan_bufs);
     });
     ResolvedView { text, scratch, eyecite_compat }

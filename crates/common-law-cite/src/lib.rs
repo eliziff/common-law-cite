@@ -258,6 +258,55 @@ pub struct Options {
     pub resolution_tier: Tier,
     pub linking: Option<Linking>,
     pub extents: Vec<Extent>,
+    /// Optional Pass-2 residual graph resolver (off by default; requires `residual-model` feature).
+    #[cfg(feature = "residual-model")]
+    pub residual_mode: Option<ResidualMode>,
+}
+
+/// Operating mode for the optional Pass-2 residual citation resolver.
+#[cfg(feature = "residual-model")]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "binding-types", derive(ts_rs::TS))]
+pub enum ResidualMode {
+    /// Highest precision (zero CoreCL false positives on development benchmarks).
+    Strict,
+    /// High precision with broader recall (~99.9% CoreCL precision).
+    Balanced,
+    /// Broad recall across explicit and bare references (~99.4% CoreCL precision).
+    HighRecall,
+    /// Custom probability cutoffs in `[0.0, 1.0]`.
+    Custom {
+        explicit_min_p: f32,
+        bare_min_p: f32,
+        verify_switch_min_p: Option<f32>,
+    },
+}
+
+#[cfg(feature = "residual-model")]
+impl ResidualMode {
+    pub const fn thresholds(self) -> v2::link::res_kernel::ResidualThresholds {
+        match self {
+            Self::Strict => v2::link::res_kernel::ResidualThresholds {
+                explicit_min_p: 0.86,
+                bare_min_p: 0.86,
+                verify_switch_min_p: None,
+            },
+            Self::Balanced => v2::link::res_kernel::ResidualThresholds {
+                explicit_min_p: 0.83,
+                bare_min_p: 0.83,
+                verify_switch_min_p: None,
+            },
+            Self::HighRecall => v2::link::res_kernel::ResidualThresholds {
+                explicit_min_p: 0.78,
+                bare_min_p: 0.78,
+                verify_switch_min_p: None,
+            },
+            Self::Custom { explicit_min_p, bare_min_p, verify_switch_min_p } => {
+                v2::link::res_kernel::ResidualThresholds { explicit_min_p, bare_min_p, verify_switch_min_p }
+            }
+        }
+    }
 }
 
 /// Toggleable mechanisms composing a resolution tier.
@@ -321,6 +370,8 @@ impl Default for Options {
             year_runs: false, ocr_repairs: false, relaxed: false, eyecite_compat: false, styles: None,
             skip_authority_lists: false, early_references: false,
             detection_tier: Tier::Safe, resolution_tier: Tier::Safe, linking: None, extents: Vec::new(),
+            #[cfg(feature = "residual-model")]
+            residual_mode: None,
         }
     }
 }
