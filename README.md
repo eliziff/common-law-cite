@@ -6,12 +6,43 @@ Given a judgment, brief, contract, or article, it finds citations to cases, stat
 
 [Try the live browser demo](https://eliziff.github.io/common-law-cite/) — paste a document to extract its citations and build a table of authorities locally in your browser (nothing is uploaded).
 
+## Accuracy & speed
+
+Benchmarked on **2,248 public legal documents** (`110 MB`) across 23 jurisdictions (`au`, `bd`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `lk`, `mw`, `my`, `ng`, `nir`, `nz`, `ph`, `sct`, `sg`, `tz`, `uk`, `us`, `vu`, `za`):
+
+| What it does | Result |
+|---|---|
+| **Speed** | **~1,800 docs/sec** on a laptop (~1 second for all 2,248 docs) |
+| **Cases found** | **98.8%** reported cases · **98.0%** neutral citations *(95.6% incl. unreported dockets)* |
+| **Statutes & regulations found** | **99.2%** chapter statutes · **98.3%** codes & regs *(94.7% all formal)* |
+| **Journals & books found** | **93.0%** journals · **78.4%** books |
+| **Precision (formal citations)** | **99.4%** real citations (**99.8%** in `safest`) |
+| **Grouping parallel citations** | **93.2%** grouped at **98.5%** precision |
+
+**Resolving `Ibid.`, `Id.`, `supra`, and short names** (`the Act`, `s. 51`, `[45]`, short case names) — rules vs. the optional **61 KB** built-in ML model (runs locally on CPU, no APIs or external runtimes):
+
+| Mode | Case & statute accuracy | Extra links found | All links (incl. books & journals) | Speed |
+|---|---:|---:|---:|---:|
+| **Rules only** *(default)* | **99.7%** | baseline | **97.5%** accuracy | ~1,800 docs/sec |
+| **+ ML (`Strict`)** | **99.7%** *(0 ML errors)* | **+10%** | **97.6%** *(+4% links)* | ~1,200 docs/sec |
+| **+ ML (`Balanced`)** | **99.5%** | **+21%** | **97.5%** *(+12% links)* | ~1,200 docs/sec |
+| **+ ML (`HighRecall`)** | **98.9%** | **+37%** | **97.0%** *(+27% links)* | ~1,200 docs/sec |
+
+*Linking comparison measured in `safest` tier across 917 public documents from all 23 jurisdictions. In `safe` tier, `Strict` adds `+6%` case & statute links with 0 errors (`Balanced` `+12%` at `98.9%`, `HighRecall` `+21%` at `98.4%`). Per-jurisdiction tables, citation-type breakdowns, and licensing are in [`benchmarks/public/README.md`](benchmarks/public/README.md).*
+
 ## Quick start
 
 **Rust**
 ```rust
 let cites = common_law_cite::extract("R v Jordan, 2016 SCC 27 at para 105.", &Default::default());
 assert_eq!(cites[0].span.text, "2016 SCC 27");
+
+// Optional built-in ML resolver (enable feature = ["residual-model"]):
+let opts = common_law_cite::Options {
+    residual_mode: Some(common_law_cite::ResidualMode::Strict), // or Balanced, HighRecall
+    ..Default::default()
+};
+let cites = common_law_cite::extract(text, &opts);
 ```
 
 **Python**
@@ -53,50 +84,6 @@ common-law-cite citator cocited corpus.cites "2019 SCC 65" --authority case --li
 common-law-cite citator aliases ./cases -o aliases.json
 common-law-cite citator extents ./cases -o extents.txt
 ```
-
-## Accuracy & speed
-
-Tested on **2,248 public legal documents** (`110 MB`) across 23 jurisdictions (`au`, `bd`, `ca`, `carib`, `hk`, `ie`, `in`, `int`, `ke`, `lk`, `mw`, `my`, `ng`, `nir`, `nz`, `ph`, `sct`, `sg`, `tz`, `uk`, `us`, `vu`, `za`):
-
-| Metric | Result |
-|---|---:|
-| **Speed** | **~1,500–2,000 docs/sec** on a laptop (~1s for all 2,248 docs); optional built-in ML adds **< 0.3 ms/doc** |
-| **Case citations found** | **95.6%** overall (`98.8%` reported cases, `98.0%` neutral citations) |
-| **Statutes & regulations found** | **94.7%** of formal citations (`99.2%` chapter statutes, `98.3%` codes & regulations); **82.0%** across all mentions |
-| **Journal articles & books found** | **93.0%** of journal articles; **78.4%** of books |
-| **Formal citation precision** | **95.0%** cleanly identify the authority (**99.4%** match a real citation; **99.8%** in `safest`) |
-| **Resolving `Ibid.`, `Id.`, `supra`, and short names** | **Rules only:** **97.7%** on cases & statutes (**96.5%** overall), leaving ambiguous refs unlinked<br>**+ Built-in ML (optional, 61 KB):** **`+10%`** more case/statute links with **0 errors** (`Strict`), **`+21%`** (`Balanced`), or **`+37%`** (`HighRecall`) |
-| **Grouping parallel & repeated citations** | **93.2%** grouped at **98.5%** precision |
-
-### Rules vs. built-in ML resolver (`residual-model`)
-
-Deterministic rules skip ambiguous references (`the Act`, `s. 51`, `[45]`, short party names) rather than guess. Enable the optional `residual-model` feature to resolve them with a **61 KB** built-in model that runs locally on CPU — no API calls, no Python, and no external ML runtimes.
-
-Measured on 917 public documents across all 23 jurisdictions (`safest` tier):
-
-| Mode | Case & statute links | Accuracy | All links (incl. books/journals) | Extra time |
-|---|---:|---:|---:|---:|
-| **Rules only** (default) | `4,547` | **99.7%** | `13,756` (`97.5%`) | `0 ms` |
-| **`Strict`** *(ML)* | **`5,001`** (+10%, **0 ML errors**) | **99.7%** | `14,276` (+4%, `97.6%`) | `< 0.3 ms/doc` |
-| **`Balanced`** *(ML)* | **`5,490`** (+21%) | **99.5%** | `15,353` (+12%, `97.5%`) | `< 0.3 ms/doc` |
-| **`HighRecall`** *(ML)* | **`6,210`** (+37%) | **98.9%** | `17,404` (+27%, `97.0%`) | `< 0.3 ms/doc` |
-
-*(In `safe` tier, `Strict` adds `+369` case & statute links with 0 errors, `Balanced` adds `+694` at `98.6%`, and `HighRecall` adds `+1,221` at `95.9%`.)*
-
-```rust
-// Cargo.toml: common-law-cite = { ..., features = ["residual-model"] }
-use common_law_cite::{Options, ResidualMode, Tier};
-
-let opts = Options {
-    detection_tier: Tier::Safest,
-    resolution_tier: Tier::Safest,
-    residual_mode: Some(ResidualMode::Strict), // or Balanced, HighRecall
-    ..Default::default()
-};
-let cites = common_law_cite::extract(text, &opts);
-```
-
-Per-jurisdiction tables, citation-type breakdowns, licensing, and instructions for scoring other extractors are in [`benchmarks/public/README.md`](benchmarks/public/README.md).
 
 ## How it works
 
