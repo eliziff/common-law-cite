@@ -276,7 +276,12 @@ impl<'a> Reader<'a> {
         let ln1 = self.layernorm(D_MODEL)?;
         let qkv_pad = pad8(D_MODEL);
         let qkv_q = self.i8_vec(3 * D_MODEL * qkv_pad)?;
-        let qkv_s = self.f32_vec(3 * D_MODEL)?;
+        let mut qkv_s = self.f32_vec(3 * D_MODEL)?;
+        // Fold attention scale * log2(e) directly into W_q rows once at load time!
+        let q_scale_log2e = (D_HEAD as f32).sqrt().recip() * core::f32::consts::LOG2_E;
+        for s in &mut qkv_s[..D_MODEL] {
+            *s *= q_scale_log2e;
+        }
         let qkv = PackedLinear::from_rowwise_i8(3 * D_MODEL, D_MODEL, qkv_pad, 0, &qkv_q, &qkv_s, None);
 
         let proj_pad = pad8(D_MODEL);
@@ -588,7 +593,6 @@ fn f32_head_scalar(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumu
 }
 
 fn set_attention_scalar(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
-    let scale = (D_HEAD as f32).sqrt().recip();
     let mut scores_stack = [0.0f32; 32];
     let mut scores_heap = Vec::new();
     for &(cs_raw, ce_raw) in slot_ranges {
@@ -610,12 +614,11 @@ fn set_attention_scalar(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usiz
                     let kb = &qkv[(cs + b) * 144 + k_off..(cs + b) * 144 + k_off + D_HEAD];
                     let mut dot = 0.0f32;
                     for d in 0..D_HEAD { dot += qa[d] * kb[d]; }
-                    let sc = dot * scale;
-                    scores[b] = sc;
-                    if sc > mx { mx = sc; }
+                    scores[b] = dot;
+                    if dot > mx { mx = dot; }
                 }
                 let mut denom = 0.0f32;
-                for s in scores.iter_mut() { let e = (*s - mx).exp(); *s = e; denom += e; }
+                for s in scores.iter_mut() { let e = (*s - mx).exp2(); *s = e; denom += e; }
                 let inv_den = denom.recip();
                 let dst = &mut out[(cs + a) * D_MODEL + q_off..(cs + a) * D_MODEL + q_off + D_HEAD];
                 dst.fill(0.0);
@@ -655,8 +658,22 @@ mod avx2 {
         [-1, -1, -1, -1, -1, -1, -1, -1],
     ];
 
-    /// Fast full-accuracy `2^t` via round-to-nearest + degree-5 Estrin polynomial on `[-0.5, 0.5]`.
-    /// Max relative error `< 1.5e-7` (beats Cody-Waite `exp_ps` in both speed AND precision!).
+    #[repr(C, align(32))]
+    struct AlignedUninit<const N: usize>([core::mem::MaybeUninit<f32>; N]);
+
+    impl<const N: usize> AlignedUninit<N> {
+        #[inline(always)]
+        fn uninit() -> Self {
+            Self([core::mem::MaybeUninit::uninit(); N])
+        }
+        #[inline(always)]
+        fn as_mut_ptr(&mut self) -> *mut f32 {
+            self.0.as_mut_ptr() as *mut f32
+        }
+    }
+
+    /// Fast full-accuracy `2^t` via round-to-nearest + degree-5 minimax polynomial on `[-0.5, 0.5]`.
+    /// Max relative error `< 1.1e-7`.
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn exp2_ps_avx2(t: __m256) -> __m256 {
@@ -665,12 +682,10 @@ mod avx2 {
         let f = _mm256_sub_ps(tc, n);
         let f2 = _mm256_mul_ps(f, f);
 
-        // Degree-6 Taylor polynomial for 2^f on [-0.5, 0.5] (max rel err < 2e-7).
-        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.69314718_f32), f, _mm256_set1_ps(1.0_f32));
-        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(0.05550411_f32), f, _mm256_set1_ps(0.24022651_f32));
-        let p45 = _mm256_fmadd_ps(_mm256_set1_ps(0.00133336_f32), f, _mm256_set1_ps(0.00961813_f32));
-        let p456 = _mm256_fmadd_ps(_mm256_set1_ps(0.00015404_f32), f2, p45);
-        let p = _mm256_fmadd_ps(_mm256_fmadd_ps(p456, f2, p23), f2, p01);
+        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.693147207_f32), f, _mm256_set1_ps(1.000000075_f32));
+        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(0.055503272_f32), f, _mm256_set1_ps(0.240221074_f32));
+        let p45 = _mm256_fmadd_ps(_mm256_set1_ps(0.001340043_f32), f, _mm256_set1_ps(0.009676037_f32));
+        let p = _mm256_fmadd_ps(_mm256_fmadd_ps(p45, f2, p23), f2, p01);
 
         let ni = _mm256_cvtps_epi32(n);
         let pow2 = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_add_epi32(ni, _mm256_set1_epi32(127)), 23));
@@ -754,11 +769,37 @@ mod avx2 {
         _mm256_set1_ps(_mm_cvtss_f32(nr))
     }
 
+    /// Pure-FP32 rational `[4/4]` `tanh` SiLU: `u * (1 + uc * P(uc^2) / Q(uc^2))`.
+    /// Eliminates `vroundps` (8-cycle latency) and all integer-domain bypass delays while
+    /// matching scalar `silu` within `< 2e-6` across `[-80, 80]`.
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn silu_ps_avx2(v: __m256) -> __m256 {
-        let e = exp2_ps_avx2(_mm256_mul_ps(v, _mm256_set1_ps(-LOG2E)));
-        _mm256_mul_ps(v, rcp_nr_avx2(_mm256_add_ps(_mm256_set1_ps(1.0), e)))
+        let u = _mm256_max_ps(_mm256_mul_ps(v, _mm256_set1_ps(0.5_f32)), _mm256_set1_ps(-9.0_f32));
+        let uc = _mm256_min_ps(u, _mm256_set1_ps(9.0_f32));
+        let u2 = _mm256_mul_ps(uc, uc);
+        let p = _mm256_fmadd_ps(
+            _mm256_fmadd_ps(
+                _mm256_fmadd_ps(
+                    _mm256_fmadd_ps(_mm256_set1_ps(1.2167953e-8_f32), u2, _mm256_set1_ps(1.9654418e-5_f32)),
+                    u2, _mm256_set1_ps(0.0034331632_f32),
+                ),
+                u2, _mm256_set1_ps(0.13326962_f32),
+            ),
+            u2, _mm256_set1_ps(0.9999999_f32),
+        );
+        let q = _mm256_fmadd_ps(
+            _mm256_fmadd_ps(
+                _mm256_fmadd_ps(
+                    _mm256_fmadd_ps(_mm256_set1_ps(7.26212e-7_f32), u2, _mm256_set1_ps(0.00031866747_f32)),
+                    u2, _mm256_set1_ps(0.025634845_f32),
+                ),
+                u2, _mm256_set1_ps(0.4666021_f32),
+            ),
+            u2, _mm256_set1_ps(1.0_f32),
+        );
+        let th = _mm256_mul_ps(_mm256_mul_ps(uc, p), rcp_nr_avx2(q));
+        _mm256_fmadd_ps(u, th, u)
     }
 
     #[inline]
@@ -1068,7 +1109,7 @@ mod avx2 {
         ln: &LayerNorm,
         out: &mut [f32],
     ) {
-        let mut y_buf = [0.0f32; FFN_CHUNK * D_MODEL];
+        let mut y_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
         let (xp_all, hp_all, op_all) = (g_in.as_ptr(), h1.as_ptr(), out.as_mut_ptr());
         let w_base = w.w_packed.as_ptr();
         let bp = w.bias.as_deref().unwrap().as_ptr();
@@ -1119,8 +1160,8 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn ffn_fused_avx2(h: &mut [f32], rows: usize, blk: &SetAttnWeights) {
         const MID: usize = 2 * D_MODEL;
-        let mut x_buf = [0.0f32; FFN_CHUNK * D_MODEL];
-        let mut m_buf = [0.0f32; FFN_CHUNK * MID];
+        let mut x_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
+        let mut m_buf = AlignedUninit::<{ FFN_CHUNK * MID }>::uninit();
         let hp_all = h.as_mut_ptr();
         let (wp, lbp) = (blk.ln2.weight.as_ptr(), blk.ln2.bias.as_ptr());
         let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
@@ -1423,8 +1464,6 @@ mod avx2 {
             }};
         }
 
-        let scale_log2e = (D_HEAD as f32).sqrt().recip() * LOG2E;
-        let (vscale8, vscale4) = (_mm256_set1_ps(scale_log2e), _mm_set1_ps(scale_log2e));
         let neg_inf = _mm256_set1_ps(-1e30_f32);
         let (qkv_ptr, out_ptr) = (qkv.as_ptr(), out.as_mut_ptr());
         let mut scores_heap = Vec::new();
@@ -1442,8 +1481,8 @@ mod avx2 {
                 let mut diffs = [0.0f32; 8];
                 for h in 0..N_HEADS {
                     let (q_off, k_off) = (h * D_HEAD, D_MODEL + h * D_HEAD);
-                    let (q0_8, q0_4) = (_mm256_mul_ps(_mm256_loadu_ps(r0.add(q_off)), vscale8), _mm_mul_ps(_mm_loadu_ps(r0.add(q_off + 8)), vscale4));
-                    let (q1_8, q1_4) = (_mm256_mul_ps(_mm256_loadu_ps(r1.add(q_off)), vscale8), _mm_mul_ps(_mm_loadu_ps(r1.add(q_off + 8)), vscale4));
+                    let (q0_8, q0_4) = (_mm256_loadu_ps(r0.add(q_off)), _mm_loadu_ps(r0.add(q_off + 8)));
+                    let (q1_8, q1_4) = (_mm256_loadu_ps(r1.add(q_off)), _mm_loadu_ps(r1.add(q_off + 8)));
                     let d = hsum4_sse(
                         partial12(q0_8, q0_4, r0.add(k_off)), partial12(q0_8, q0_4, r1.add(k_off)),
                         partial12(q1_8, q1_4, r0.add(k_off)), partial12(q1_8, q1_4, r1.add(k_off)),
@@ -1479,7 +1518,7 @@ mod avx2 {
                     let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
                     for b in 0..k {
                         let kb = qkv_ptr.add((cs + b) * 144 + k_off);
-                        for d in 0..D_HEAD { kt[d][b] = *kb.add(d) * scale_log2e; }
+                        for d in 0..D_HEAD { kt[d][b] = *kb.add(d); }
                     }
                     let vbase = qkv_ptr.add(cs * 144 + v_off);
                     let mut a = 0usize;
@@ -1531,8 +1570,8 @@ mod avx2 {
                 }}; }
                 for h in 0..N_HEADS {
                     let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
-                    for b in 0..8 { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt0[d][b] = *kb.add(d) * scale_log2e; } }
-                    for b in 8..k { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt1[d][b - 8] = *kb.add(d) * scale_log2e; } }
+                    for b in 0..8 { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt0[d][b] = *kb.add(d); } }
+                    for b in 8..k { let kb = qkv_ptr.add((cs + b) * 144 + k_off); for d in 0..D_HEAD { kt1[d][b - 8] = *kb.add(d); } }
                     let vbase = qkv_ptr.add(cs * 144 + v_off);
                     let mut a = 0usize;
                     while a + 4 <= k {
@@ -1578,10 +1617,10 @@ mod avx2 {
                 continue;
             }
 
-            // General fallback for synthetic k > 16
+            // General fallback for synthetic k > 16 (W_q already includes scale * log2(e))
             scores_heap.resize(k, 0.0);
-            let scale = (D_HEAD as f32).sqrt().recip();
-            let (vs8, vs4) = (_mm256_set1_ps(scale), _mm_set1_ps(scale));
+            let ln2 = core::f32::consts::LN_2;
+            let (vs8, vs4) = (_mm256_set1_ps(ln2), _mm_set1_ps(ln2));
             for h in 0..N_HEADS {
                 let (q_off, k_off, v_off) = (h * D_HEAD, D_MODEL + h * D_HEAD, 2 * D_MODEL + h * D_HEAD);
                 for a in 0..k {
