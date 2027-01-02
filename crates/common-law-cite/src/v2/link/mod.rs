@@ -524,12 +524,56 @@ fn collect_note_ref_hints(text: &str, cites: &[ParsedCite], out: &mut Vec<(usize
     if leg_cands < 2 { out.clear(); }
 }
 
-fn tag_initial_meta(opts: &Options, notes: &[NoteRange], units: &[UnitRange], quote_map: &norm::QuoteMap, cites: &[ParsedCite], meta: &mut [CiteMeta]) {
+fn tag_initial_meta(text: &str, opts: &Options, notes: &[NoteRange], units: &[UnitRange], quote_map: &norm::QuoteMap, cites: &[ParsedCite], meta: &mut [CiteMeta]) {
     let check_book = matches!(opts.detection_tier, Tier::Safest | Tier::Safe);
     for (c, m) in cites.iter().zip(meta.iter_mut()) {
         if m.dropped { continue; }
         let start = c.span.start as usize;
         m.note_idx = norm::note_index_at(notes, start).map(|ni| ni as u32);
+        // Bare reporter cite at the start of a footnote whose body anchor sits immediately after a quoted
+        // article/case-comment title (`... comment by X entitled “Title”.36` -> `36. 30 Admin. L.R. (3d) 71.`).
+        if let Some(ni) = m.note_idx {
+            if m.authority == Authority::Case && m.format == Some(Format::Reporter) && c.style.is_none() {
+                let nr = &notes[ni as usize];
+                if start >= nr.start && start - nr.start <= 12 {
+                    let is_comment_anchor = |anc: usize| -> bool {
+                        let pre = text.get(crate::text::window_start(text, anc, 260)..anc).unwrap_or("");
+                        let line = pre.rsplit('\n').next().unwrap_or(pre).trim_end().trim_end_matches(['.', ',', ';', ' ']);
+                        let Some(qch) = line.chars().next_back().filter(|&ch| matches!(ch, '"' | '\u{201d}' | '\'' | '\u{2019}')) else { return false };
+                        let body = &line[..line.len() - qch.len_utf8()];
+                        let Some(oq) = body.rfind(match qch { '\u{201d}' => '\u{201c}', '\u{2019}' => '\u{2018}', _ => qch }) else { return false };
+                        crate::text::contains_any_ascii_ci(&body[..oq], &[b"entitled", b"case comment", b"comment by", b"article by", b"note by", b"paper by", b"essay by"])
+                    };
+                    let hit_anchor = nr.anchor.is_some_and(is_comment_anchor) || (nr.anchor.is_none() && nr.number > 0 && {
+                        let mut nbuf = [0u8; 12];
+                        let nstr = {
+                            let mut x = nr.number; let mut p = nbuf.len();
+                            while x > 0 && p > 0 { p -= 1; nbuf[p] = b'0' + (x % 10) as u8; x /= 10; }
+                            std::str::from_utf8(&nbuf[p..]).unwrap_or("")
+                        };
+                        let lo = crate::text::window_start(text, nr.start, 4000);
+                        let hi = crate::text::window_end(text, nr.end, 4000);
+                        let win = &text[lo..hi];
+                        let mut pos = 0usize;
+                        let mut found = false;
+                        while let Some(rel) = win[pos..].find(nstr) {
+                            let at = lo + pos + rel;
+                            let end_n = at + nstr.len();
+                            pos += rel + nstr.len();
+                            if at >= nr.start && at < nr.end { continue; }
+                            let right_ok = end_n >= text.len() || !text.as_bytes()[end_n].is_ascii_alphanumeric();
+                            let left_ok = at > 0 && !text.as_bytes()[at - 1].is_ascii_alphanumeric();
+                            if left_ok && right_ok && is_comment_anchor(at) { found = true; break; }
+                        }
+                        found
+                    });
+                    if hit_anchor {
+                        m.authority = Authority::Journal;
+                        m.format = Some(Format::Publication);
+                    }
+                }
+            }
+        }
         m.unit_kind = norm::unit_kind_at(units, start).or_else(|| m.note_idx.map(|_| UnitKind::Footnote));
         m.in_quote = quote_map.contains(c.span.start); m.in_caption = m.unit_kind == Some(UnitKind::Caption);
         m.in_authority_list = m.unit_kind == Some(UnitKind::AuthorityList);
@@ -558,7 +602,7 @@ fn run_stage3_on_parsed(scan: &DocScan<'_>, opts: &Options, explicit_notes: Opti
     }
     cluster::identify_all(text, &scratch.parsed.cites, &scratch.parsed.parens, opts, &mut scratch.meta, &mut scratch.key_buf, &mut scratch.fold_arena);
     let units = explicit_units.unwrap_or(&[]);
-    tag_initial_meta(opts, explicit_notes.unwrap_or(&scratch.inferred_notes), units, &scratch.quote_map, &scratch.parsed.cites, &mut scratch.meta);
+    tag_initial_meta(text, opts, explicit_notes.unwrap_or(&scratch.inferred_notes), units, &scratch.quote_map, &scratch.parsed.cites, &mut scratch.meta);
     if explicit_units.is_none() { norm::tag_captions_fast(text, &scratch.parsed.cites, &mut scratch.meta); }
     if !units.iter().any(|u| u.kind == UnitKind::AuthorityList) { norm::tag_authority_lists_fast(scan, explicit_notes.unwrap_or(&scratch.inferred_notes), &scratch.parsed.cites, &mut scratch.meta, opts.skip_authority_lists); }
     cluster::cluster_all(scan, opts, explicit_notes, scratch);
@@ -595,7 +639,7 @@ pub fn profile_stage3_doc(text: &str, opts: &Options, scratch: &mut Scratch, t3:
     timed!(t3[3], ref_pass::run_ref_pass(&scan, opts, None, &linking, false, scratch));
     let n_after = scratch.parsed.cites.len();
     timed!(t3[4], cluster::identify_all(text, &scratch.parsed.cites, &scratch.parsed.parens, opts, &mut scratch.meta, &mut scratch.key_buf, &mut scratch.fold_arena));
-    timed!(t3[5], { tag_initial_meta(opts, &scratch.inferred_notes, &[], &scratch.quote_map, &scratch.parsed.cites, &mut scratch.meta); norm::tag_captions_fast(text, &scratch.parsed.cites, &mut scratch.meta); norm::tag_authority_lists_fast(&scan, &scratch.inferred_notes, &scratch.parsed.cites, &mut scratch.meta, opts.skip_authority_lists); });
+    timed!(t3[5], { tag_initial_meta(text, opts, &scratch.inferred_notes, &[], &scratch.quote_map, &scratch.parsed.cites, &mut scratch.meta); norm::tag_captions_fast(text, &scratch.parsed.cites, &mut scratch.meta); norm::tag_authority_lists_fast(&scan, &scratch.inferred_notes, &scratch.parsed.cites, &mut scratch.meta, opts.skip_authority_lists); });
     timed!(t3[6], cluster::cluster_all(&scan, opts, None, scratch));
     timed!(t3[7], normalize_pins_into(text, &scratch.parsed, &mut scratch.norm_pins, &mut scratch.pin_buf, &mut scratch.tmp_pin_ranges));
     timed!(t3[8], resolve::resolve_all(&scan, opts, &linking, None, scratch));
