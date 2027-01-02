@@ -144,11 +144,9 @@ impl PackedLinear {
     }
 }
 
-/// `[in_dim, 48]` `k`-major weight table for exact zero-skipping fused projections.
+/// `[in_dim, 48]` `k`-major weight table for exact zero-skipping fused projections (bias lives in `c_enc_hm`).
 struct KMajor48 {
-    in_dim: usize,
     w_km: Vec<f32>, // [k * 48 + o]
-    bias: Vec<f32>, // [48]
 }
 
 impl KMajor48 {
@@ -157,7 +155,6 @@ impl KMajor48 {
         in_pad_src: usize,
         w_q: &[i8],
         scales: &[f32],
-        bias: Vec<f32>,
     ) -> Self {
         let mut w_km = vec![0.0f32; in_dim * D_MODEL];
         for o in 0..D_MODEL {
@@ -167,7 +164,7 @@ impl KMajor48 {
                 w_km[k * D_MODEL + o] = f32::from(src[k]) * sc;
             }
         }
-        Self { in_dim, w_km, bias }
+        Self { w_km }
     }
 }
 
@@ -269,7 +266,7 @@ impl<'a> Reader<'a> {
         let w_q = self.i8_vec(D_MODEL * in_pad)?;
         let scales = self.f32_vec(D_MODEL)?;
         let bias = self.f32_vec(D_MODEL)?;
-        let xc = KMajor48::from_rowwise_i8(RESIDUAL_C_FEATS, in_pad, &w_q, &scales, vec![0.0; D_MODEL]);
+        let xc = KMajor48::from_rowwise_i8(RESIDUAL_C_FEATS, in_pad, &w_q, &scales);
         let hm = PackedLinear::from_rowwise_i8(D_MODEL, D_MODEL, in_pad, RESIDUAL_C_FEATS, &w_q, &scales, Some(bias));
         Ok((xc, hm))
     }
@@ -566,7 +563,7 @@ fn sparse_km48_ln_silu_scalar(
     out: &mut [f32],
 ) {
     let mut acc = [0.0f32; D_MODEL];
-    for o in 0..D_MODEL { acc[o] = base[o] + w.bias[o]; }
+    acc.copy_from_slice(base);
     for (k, &xv) in x.iter().enumerate() {
         if xv != 0.0 {
             let wk = &w.w_km[k * D_MODEL..(k + 1) * D_MODEL];
@@ -1150,7 +1147,7 @@ mod avx2 {
     }
 
     /// Single-pass fused sparse `KMajor48` projection + `LayerNorm(48)` + `SiLU` across ALL candidates,
-    /// hoisting `ln_w`/`ln_b` ONCE per doc (instead of per candidate) and packing `xc_sel_pad [M, 16]`.
+    /// keeping only `c0..c5` + `vx` live inside the `tzcnt` loop (zero YMM spills!) and packing `xc_sel_pad`.
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn c_enc_sparse_avx2(
         doc: &super::ResidualDoc,
@@ -1163,34 +1160,27 @@ mod avx2 {
         h1: &mut [f32],
         xc_sel_pad: &mut [f32],
     ) {
-        let (wp, bp, wb) = (ln.weight.as_ptr(), ln.bias.as_ptr(), w.bias.as_ptr());
-        let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
-        let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)));
-        let (wb0, wb1, wb2, wb3, wb4, wb5) = (_mm256_loadu_ps(wb), _mm256_loadu_ps(wb.add(8)), _mm256_loadu_ps(wb.add(16)), _mm256_loadu_ps(wb.add(24)), _mm256_loadu_ps(wb.add(32)), _mm256_loadu_ps(wb.add(40)));
+        let (wp, bp) = (ln.weight.as_ptr(), ln.bias.as_ptr());
         let (h1_ptr, xs_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), hm_base.as_ptr());
-        debug_assert_eq!(w.in_dim, 40);
         let w_km = w.w_km.as_ptr();
+        let z = _mm256_setzero_ps();
 
         for (i, &oi) in order.iter().enumerate() {
             let s = &doc.slots[oi as usize];
             let (cs, _) = slot_ranges[i];
             let base = hm_ptr.add(i * D_MODEL);
-            let b0 = _mm256_add_ps(_mm256_loadu_ps(base), wb0);
-            let b1 = _mm256_add_ps(_mm256_loadu_ps(base.add(8)), wb1);
-            let b2 = _mm256_add_ps(_mm256_loadu_ps(base.add(16)), wb2);
-            let b3 = _mm256_add_ps(_mm256_loadu_ps(base.add(24)), wb3);
-            let b4 = _mm256_add_ps(_mm256_loadu_ps(base.add(32)), wb4);
-            let b5 = _mm256_add_ps(_mm256_loadu_ps(base.add(40)), wb5);
             for (j, cand) in s.cands.iter().enumerate() {
                 let c = cs + j;
                 let x = cand.feats.as_ptr();
-                let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = (b0, b1, b2, b3, b4, b5);
-                let z = _mm256_setzero_ps();
                 let mut mask = (_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x), z, _CMP_NEQ_UQ)) as u64)
                     | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(8)), z, _CMP_NEQ_UQ)) as u64) << 8)
                     | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(16)), z, _CMP_NEQ_UQ)) as u64) << 16)
                     | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(24)), z, _CMP_NEQ_UQ)) as u64) << 24)
                     | ((_mm256_movemask_ps(_mm256_cmp_ps(_mm256_loadu_ps(x.add(32)), z, _CMP_NEQ_UQ)) as u64) << 32);
+                let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = (
+                    _mm256_loadu_ps(base), _mm256_loadu_ps(base.add(8)), _mm256_loadu_ps(base.add(16)),
+                    _mm256_loadu_ps(base.add(24)), _mm256_loadu_ps(base.add(32)), _mm256_loadu_ps(base.add(40)),
+                );
                 while mask != 0 {
                     let k = mask.trailing_zeros() as usize;
                     mask &= mask - 1;
@@ -1203,7 +1193,14 @@ mod avx2 {
                     c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
                     c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
                 }
-                ln48_store!(c0, c1, c2, c3, c4, c5, lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
+                ln48_store!(
+                    c0, c1, c2, c3, c4, c5,
+                    _mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)),
+                    _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)),
+                    _mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)),
+                    _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)),
+                    true, None::<*const f32>, h1_ptr.add(c * D_MODEL)
+                );
                 let xs = xs_ptr.add(c * 16);
                 for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
                 *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
