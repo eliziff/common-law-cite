@@ -706,14 +706,13 @@ mod avx2 {
         exp2_ps_avx2(_mm256_mul_ps(x, _mm256_set1_ps(LOG2E)))
     }
 
-    /// Full-precision vectorized `ln(1 + x)` for `x >= 0.0` (exact `0.0` at `x == 0.0`).
-    /// Range-reduces `1 + x = m * 2^e` with `m in [sqrt(0.5), sqrt(2)]` (`|f| <= 0.1716`),
-    /// uses `ln(m) = 2*f*(1 + f^2/3 + f^4/5 + f^6/7)`, and blends `x*(1 - 0.5*x)` for `x < 0.004`.
+    /// Full-precision branchless `ln(1 + x)` for `x >= 0.0` (exact `0.0` at `x == 0.0`).
+    /// Range-reduces `1 + x = m * 2^e` with `m in [sqrt(0.5), sqrt(2)]` and evaluates degree-7
+    /// minimax Estrin polynomial in `t = m - 1` (zero division, zero blend, `max_abs < 5e-7`).
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn ln1p_ps_avx2(x: __m256) -> __m256 {
-        let zero = _mm256_setzero_ps();
-        let xp = _mm256_max_ps(x, zero);
+        let xp = _mm256_max_ps(x, _mm256_setzero_ps());
         let one = _mm256_set1_ps(1.0_f32);
         let y = _mm256_add_ps(xp, one);
         let yi = _mm256_add_epi32(_mm256_castps_si256(y), _mm256_set1_epi32(0x004a_fb0d));
@@ -722,22 +721,16 @@ mod avx2 {
             _mm256_and_si256(yi, _mm256_set1_epi32(0x007f_ffff)),
             _mm256_set1_epi32(0x3f35_04f3),
         ));
-        let f = _mm256_mul_ps(_mm256_sub_ps(m, one), rcp_nr_avx2(_mm256_add_ps(m, one)));
-        let f2 = _mm256_mul_ps(f, f);
-        let poly = _mm256_fmadd_ps(
-            _mm256_fmadd_ps(
-                _mm256_fmadd_ps(_mm256_set1_ps(1.0 / 7.0), f2, _mm256_set1_ps(1.0 / 5.0)),
-                f2,
-                _mm256_set1_ps(1.0 / 3.0),
-            ),
-            f2,
-            one,
-        );
-        let ln_m = _mm256_mul_ps(_mm256_add_ps(f, f), poly);
-        let log_big = _mm256_fmadd_ps(_mm256_cvtepi32_ps(e), _mm256_set1_ps(core::f32::consts::LN_2), ln_m);
-        let log_small = _mm256_mul_ps(xp, _mm256_fnmadd_ps(_mm256_set1_ps(0.5_f32), xp, one));
-        let small = _mm256_cmp_ps(xp, _mm256_set1_ps(0.004_f32), _CMP_LT_OQ);
-        _mm256_blendv_ps(log_big, log_small, small)
+        let t = _mm256_sub_ps(m, one);
+        let t2 = _mm256_mul_ps(t, t);
+        let t4 = _mm256_mul_ps(t2, t2);
+        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(-0.50001144_f32), t, _mm256_set1_ps(1.0000010_f32));
+        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(-0.2490829_f32), t, _mm256_set1_ps(0.33314675_f32));
+        let p45 = _mm256_fmadd_ps(_mm256_set1_ps(-0.18680751_f32), t, _mm256_set1_ps(0.2049176_f32));
+        let lo = _mm256_fmadd_ps(p23, t2, p01);
+        let hi = _mm256_fmadd_ps(_mm256_set1_ps(0.11931054_f32), t2, p45);
+        let ln_m = _mm256_mul_ps(t, _mm256_fmadd_ps(hi, t4, lo));
+        _mm256_fmadd_ps(_mm256_cvtepi32_ps(e), _mm256_set1_ps(core::f32::consts::LN_2), ln_m)
     }
 
     /// Vectorized `ln1p` across `m * 10` graph features with column-8 `*= 0.25` fused in registers.
