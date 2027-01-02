@@ -217,13 +217,6 @@ struct LayerNorm {
     bias: Vec<f32>,
 }
 
-impl LayerNorm {
-    fn scale_half(&mut self) {
-        for v in &mut self.weight { *v *= 0.5; }
-        for v in &mut self.bias { *v *= 0.5; }
-    }
-}
-
 struct F32Head {
     in_pad: usize,
     weight: Vec<f32>,
@@ -316,37 +309,40 @@ impl<'a> Reader<'a> {
     fn layernorm(&mut self, dim: usize) -> Result<LayerNorm, &'static str> {
         Ok(LayerNorm { weight: self.f32_vec(dim)?, bias: self.f32_vec(dim)? })
     }
+    fn layernorm_half(&mut self, dim: usize) -> Result<LayerNorm, &'static str> {
+        let mut ln = self.layernorm(dim)?;
+        for v in ln.weight.iter_mut().chain(ln.bias.iter_mut()) { *v *= 0.5; }
+        Ok(ln)
+    }
     fn f32_head(&mut self, in_dim: usize) -> Result<F32Head, &'static str> {
         let in_pad = pad8(in_dim);
         Ok(F32Head { in_pad, weight: self.f32_vec(in_pad)?, bias: self.f32_le()? })
     }
     fn set_attn(&mut self) -> Result<SetAttnWeights, &'static str> {
         let ln1 = self.layernorm(D_MODEL)?;
-        let qkv_pad = pad8(D_MODEL);
-        let qkv_q = self.i8_vec(3 * D_MODEL * qkv_pad)?;
+        let qkv_q = self.i8_vec(3 * D_MODEL * D_MODEL)?;
         let mut qkv_s = self.f32_vec(3 * D_MODEL)?;
         // Fold attention scale * log2(e) directly into W_q rows once at load time!
         let q_scale_log2e = (D_HEAD as f32).sqrt().recip() * core::f32::consts::LOG2_E;
         for s in &mut qkv_s[..D_MODEL] {
             *s *= q_scale_log2e;
         }
-        let qkv = PackedLinear::from_rowwise_i8(3 * D_MODEL, D_MODEL, qkv_pad, 0, &qkv_q, &qkv_s, None);
+        let qkv = PackedLinear::from_rowwise_i8(3 * D_MODEL, D_MODEL, D_MODEL, 0, &qkv_q, &qkv_s, None);
 
-        let proj_pad = pad8(D_MODEL);
-        let proj_q = self.i8_vec(D_MODEL * proj_pad)?;
+        let proj_q = self.i8_vec(D_MODEL * D_MODEL)?;
         let proj_s = self.f32_vec(D_MODEL)?;
-        let proj = PackedLinear::from_rowwise_i8(D_MODEL, D_MODEL, proj_pad, 0, &proj_q, &proj_s, None);
+        let proj = PackedLinear::from_rowwise_i8(D_MODEL, D_MODEL, D_MODEL, 0, &proj_q, &proj_s, None);
 
         // Pre-multiply W_ov[o, i] = sum_m W_proj[o, m] * W_v[m, i] for exact k == 1 fast path
         let mut w_ov_rm = vec![0.0f32; D_MODEL * D_MODEL];
         for o in 0..D_MODEL {
             let sp = proj_s[o];
-            let pr = &proj_q[o * proj_pad..o * proj_pad + D_MODEL];
+            let pr = &proj_q[o * D_MODEL..(o + 1) * D_MODEL];
             for m in 0..D_MODEL {
                 let pv = f32::from(pr[m]) * sp;
                 let vm_row = 2 * D_MODEL + m;
                 let sv = qkv_s[vm_row];
-                let vr = &qkv_q[vm_row * qkv_pad..vm_row * qkv_pad + D_MODEL];
+                let vr = &qkv_q[vm_row * D_MODEL..(vm_row + 1) * D_MODEL];
                 let ps = pv * sv;
                 for i in 0..D_MODEL {
                     w_ov_rm[o * D_MODEL + i] += ps * f32::from(vr[i]);
@@ -401,25 +397,20 @@ impl CiteResWeights {
         for row in &mut form_emb { for v in row.iter_mut() { *v = r.f32_le()?; } }
 
         let m_enc_0 = r.packed_linear(D_MODEL, RESIDUAL_M_FEATS + 10, true)?;
-        let mut m_enc_ln0 = r.layernorm(D_MODEL)?;
-        m_enc_ln0.scale_half();
+        let m_enc_ln0 = r.layernorm_half(D_MODEL)?;
         let m_enc_1 = r.packed_linear(D_MODEL, D_MODEL, true)?;
-        let mut m_enc_ln1 = r.layernorm(D_MODEL)?;
-        m_enc_ln1.scale_half();
+        let m_enc_ln1 = r.layernorm_half(D_MODEL)?;
         let (c_enc_xc, c_enc_hm) = r.split_c_enc()?;
-        let mut c_enc_ln0 = r.layernorm(D_MODEL)?;
-        c_enc_ln0.scale_half();
+        let c_enc_ln0 = r.layernorm_half(D_MODEL)?;
         let block1 = r.set_attn()?;
         let rank_head1 = r.f32_head(D_MODEL)?;
         let g_proj_0 = r.packed_linear(D_MODEL, 10, true)?;
-        let mut g_proj_ln = r.layernorm(D_MODEL)?;
-        g_proj_ln.scale_half();
+        let g_proj_ln = r.layernorm_half(D_MODEL)?;
         let block2 = r.set_attn()?;
         let rank_head2 = r.f32_head(D_MODEL)?;
         let gate_pre = r.f32_head(D_MODEL + D_MODEL + 20 + 10)?;
         let gate_mlp_0 = r.packed_linear(GATE_HIDDEN, D_MODEL + D_MODEL + 20 + 2 + 10, true)?;
-        let mut gate_mlp_ln = r.layernorm(GATE_HIDDEN)?;
-        gate_mlp_ln.scale_half();
+        let gate_mlp_ln = r.layernorm_half(GATE_HIDDEN)?;
         let gate_mlp_out = r.f32_head(GATE_HIDDEN)?;
 
         if r.pos != bytes.len() { return Err("CRG1 trailing bytes after payload"); }
@@ -579,13 +570,7 @@ fn layernorm_scalar(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply
     }
 }
 
-fn sparse_km48_ln_silu_scalar(
-    x: &[f32],
-    w: &KMajor48,
-    ln: &LayerNorm,
-    base: &[f32],
-    out: &mut [f32],
-) {
+fn sparse_km48_ln_silu_scalar(x: &[f32], w: &KMajor48, ln: &LayerNorm, base: &[f32], out: &mut [f32]) {
     let mut acc = [0.0f32; D_MODEL];
     acc.copy_from_slice(base);
     for (k, &xv) in x.iter().enumerate() {
@@ -2193,19 +2178,18 @@ fn precompute_graph_indices_impl<T: GraphIdx>(doc: &ResidualDoc, m: usize, scrat
     scratch.term_cnt.clear(); scratch.term_cnt.push(0);
     g_idx.clear(); g_idx.resize(m, [T::default(); 8]);
 
-    let (mut n_pd, mut n_td) = (0u32, 1u32);
     for i in 0..n {
         let slot = &doc.slots[scratch.order[i] as usize];
         let (sid, pid, tid) = (slot.sent_id as usize, slot.para_id as usize, slot.term_id as usize);
         scratch.sent_cnt_vec[sid] += 1;
         if tid > 0 {
             let mut td = scratch.term_id_map[tid];
-            if td == 0 { td = n_td; n_td += 1; scratch.term_id_map[tid] = td; scratch.term_cnt.push(0); }
+            if td == 0 { td = scratch.term_cnt.len() as u32; scratch.term_id_map[tid] = td; scratch.term_cnt.push(0); }
             scratch.term_dense[i] = td;
             scratch.term_cnt[td as usize] += 1;
         }
         let mut pd = scratch.para_id_map[pid];
-        if pd == u32::MAX { pd = n_pd; n_pd += 1; scratch.para_id_map[pid] = pd; scratch.para_cnt.push(0); }
+        if pd == u32::MAX { pd = scratch.para_cnt.len() as u32; scratch.para_id_map[pid] = pd; scratch.para_cnt.push(0); }
         scratch.para_dense[i] = pd;
         scratch.para_cnt[pd as usize] += 1;
         if slot.note_id >= 0 { *scratch.note_cnt_map.entry(slot.note_id as u32).or_insert(0) += 1; }
