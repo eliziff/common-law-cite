@@ -211,7 +211,6 @@ impl KMajor48 {
 }
 
 struct LayerNorm {
-    dim: usize,
     weight: Vec<f32>,
     bias: Vec<f32>,
 }
@@ -313,7 +312,7 @@ impl<'a> Reader<'a> {
         Ok((xc, hm))
     }
     fn layernorm(&mut self, dim: usize) -> Result<LayerNorm, &'static str> {
-        Ok(LayerNorm { dim, weight: self.f32_vec(dim)?, bias: self.f32_vec(dim)? })
+        Ok(LayerNorm { weight: self.f32_vec(dim)?, bias: self.f32_vec(dim)? })
     }
     fn f32_head(&mut self, in_dim: usize) -> Result<F32Head, &'static str> {
         let in_pad = pad8(in_dim);
@@ -568,7 +567,7 @@ fn linear_scalar(x: &[f32], rows: usize, w: &PackedLinear, y: &mut [f32], accumu
 }
 
 fn layernorm_scalar(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool, add_res: Option<&[f32]>) {
-    let dim = ln.dim;
+    let dim = ln.weight.len();
     let inv_d = 1.0 / (dim as f32);
     for t in 0..rows {
         let off = t * dim;
@@ -1225,7 +1224,7 @@ mod avx2 {
 
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn layernorm_avx2(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
-        debug_assert_eq!(ln.dim, D_MODEL);
+        debug_assert_eq!(ln.weight.len(), D_MODEL);
         let (xp, yp, wp, bp) = (x.as_ptr(), y.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
         for t in 0..rows {
             let off = t * D_MODEL;
@@ -1325,19 +1324,17 @@ mod avx2 {
         _mm_hadd_ps(_mm_hadd_ps(s0, s1), _mm_hadd_ps(s2, s3))
     }
 
-    #[repr(C, align(32))]
-    struct AlignedKt8([[f32; 8]; D_HEAD]);
-
     #[inline]
     #[target_feature(enable = "avx2")]
-    unsafe fn transpose8_into_kt8(qkv: *const f32, cs0: usize, k_off: usize, dst: *mut [f32; 8]) {
+    unsafe fn transpose_k_into_kt8<const FULL8: bool>(qkv: *const f32, cs0: usize, cnt: usize, k_off: usize, dst: *mut f32) {
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn t4(r0: *const f32, d0: usize) -> (__m128, __m128, __m128, __m128) {
-            let t0 = _mm_loadu_ps(r0.add(d0));
-            let t1 = _mm_loadu_ps(r0.add(144 + d0));
-            let t2 = _mm_loadu_ps(r0.add(288 + d0));
-            let t3 = _mm_loadu_ps(r0.add(432 + d0));
+        unsafe fn t4<const FULL: bool>(r0: *const f32, cnt: usize, d0: usize) -> (__m128, __m128, __m128, __m128) {
+            let z = _mm_setzero_ps();
+            let t0 = if FULL || cnt > 0 { _mm_loadu_ps(r0.add(d0)) } else { z };
+            let t1 = if FULL || cnt > 1 { _mm_loadu_ps(r0.add(144 + d0)) } else { z };
+            let t2 = if FULL || cnt > 2 { _mm_loadu_ps(r0.add(288 + d0)) } else { z };
+            let t3 = if FULL || cnt > 3 { _mm_loadu_ps(r0.add(432 + d0)) } else { z };
             let u0 = _mm_unpacklo_ps(t0, t1);
             let u1 = _mm_unpackhi_ps(t0, t1);
             let u2 = _mm_unpacklo_ps(t2, t3);
@@ -1346,14 +1343,18 @@ mod avx2 {
         }
         let p0 = qkv.add(cs0 * 144 + k_off);
         let p1 = p0.add(4 * 144);
+        let z = _mm_setzero_ps();
         for blk in 0..3usize {
             let d0 = blk * 4;
-            let (a0, a1, a2, a3) = t4(p0, d0);
-            let (b0, b1, b2, b3) = t4(p1, d0);
-            _mm256_store_ps((*dst.add(d0)).as_mut_ptr(), _mm256_insertf128_ps(_mm256_castps128_ps256(a0), b0, 1));
-            _mm256_store_ps((*dst.add(d0 + 1)).as_mut_ptr(), _mm256_insertf128_ps(_mm256_castps128_ps256(a1), b1, 1));
-            _mm256_store_ps((*dst.add(d0 + 2)).as_mut_ptr(), _mm256_insertf128_ps(_mm256_castps128_ps256(a2), b2, 1));
-            _mm256_store_ps((*dst.add(d0 + 3)).as_mut_ptr(), _mm256_insertf128_ps(_mm256_castps128_ps256(a3), b3, 1));
+            let (a0, a1, a2, a3) = t4::<FULL8>(p0, cnt, d0);
+            let (b0, b1, b2, b3) = if FULL8 { t4::<true>(p1, 4, d0) }
+                else if cnt > 4 { t4::<false>(p1, cnt - 4, d0) }
+                else { (z, z, z, z) };
+            let dp = dst.add(d0 * 8);
+            _mm256_store_ps(dp, _mm256_insertf128_ps(_mm256_castps128_ps256(a0), b0, 1));
+            _mm256_store_ps(dp.add(8), _mm256_insertf128_ps(_mm256_castps128_ps256(a1), b1, 1));
+            _mm256_store_ps(dp.add(16), _mm256_insertf128_ps(_mm256_castps128_ps256(a2), b2, 1));
+            _mm256_store_ps(dp.add(24), _mm256_insertf128_ps(_mm256_castps128_ps256(a3), b3, 1));
         }
     }
 
@@ -1435,16 +1436,8 @@ mod avx2 {
             }};
         }
         macro_rules! load_kt {
-            ($qp:expr, $dst:expr, $cs0:expr, $cnt:expr, $k_off:expr) => {{
-                if $cnt == 8 {
-                    transpose8_into_kt8($qp, $cs0, $k_off, $dst.0.as_mut_ptr());
-                } else {
-                    for b in 0..$cnt {
-                        let kb = $qp.add(($cs0 + b) * 144 + $k_off);
-                        for d in 0..D_HEAD { $dst.0[d][b] = *kb.add(d); }
-                    }
-                }
-            }};
+            ($qp:expr, $dst:expr, $cs0:expr, 8, $k_off:expr) => { transpose_k_into_kt8::<true>($qp, $cs0, 8, $k_off, $dst); };
+            ($qp:expr, $dst:expr, $cs0:expr, $cnt:expr, $k_off:expr) => { transpose_k_into_kt8::<false>($qp, $cs0, $cnt, $k_off, $dst); };
         }
         macro_rules! store_w {
             ($p:expr, $w0:expr, $w1:expr) => {{ _mm256_store_ps($p, $w0); _mm256_store_ps($p.add(8), $w1); }};
@@ -1498,7 +1491,8 @@ mod avx2 {
             }
             if k <= 8 {
                 let mask = _mm256_castsi256_ps(_mm256_loadu_si256(TAIL_MASK8[k].as_ptr() as *const __m256i));
-                let mut kt = AlignedKt8([[0.0f32; 8]; D_HEAD]);
+                let mut kt_buf = AlignedUninit::<{ D_HEAD * 8 }>::uninit();
+                let kt = kt_buf.as_mut_ptr();
                 macro_rules! sm8 { ($s:expr) => {{
                     let e = _mm256_and_ps(exp2_ps_avx2(_mm256_sub_ps($s, hmax_bcast_avx2(_mm256_blendv_ps(neg_inf, $s, mask)))), mask);
                     _mm256_mul_ps(e, rcp_nr_avx2(hsum_bcast_avx2(e)))
@@ -1513,7 +1507,7 @@ mod avx2 {
                         let (qa1, qa2, qa3) = (qa0.add(144), qa0.add(288), qa0.add(432));
                         let (mut s0, mut s1, mut s2, mut s3) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                         for d in 0..D_HEAD {
-                            let vk = _mm256_load_ps(kt.0[d].as_ptr());
+                            let vk = _mm256_load_ps(kt.add(d * 8));
                             s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), vk, s0);
                             s1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa1.add(d)), vk, s1);
                             s2 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa2.add(d)), vk, s2);
@@ -1534,7 +1528,7 @@ mod avx2 {
                         let qa1 = qa0.add(144);
                         let (mut s0, mut s1) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                         for d in 0..D_HEAD {
-                            let vk = _mm256_load_ps(kt.0[d].as_ptr());
+                            let vk = _mm256_load_ps(kt.add(d * 8));
                             s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), vk, s0);
                             s1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa1.add(d)), vk, s1);
                         }
@@ -1549,7 +1543,7 @@ mod avx2 {
                     while a < k {
                         let qa0 = qkv_ptr.add((cs + a) * 144 + q_off);
                         let mut s0 = _mm256_setzero_ps();
-                        for d in 0..D_HEAD { s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), _mm256_load_ps(kt.0[d].as_ptr()), s0); }
+                        for d in 0..D_HEAD { s0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*qa0.add(d)), _mm256_load_ps(kt.add(d * 8)), s0); }
                         let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
                         accum_half8_1q!(a8, a4, sm8!(s0), vbase, k);
                         store_1q!(out_ptr, cs + a, q_off, a8, a4);
@@ -1559,8 +1553,9 @@ mod avx2 {
                 continue;
             }
             if k <= 16 {
-                let mut kt0 = AlignedKt8([[0.0f32; 8]; D_HEAD]);
-                let mut kt1 = AlignedKt8([[0.0f32; 8]; D_HEAD]);
+                let mut kt0_buf = AlignedUninit::<{ D_HEAD * 8 }>::uninit();
+                let mut kt1_buf = AlignedUninit::<{ D_HEAD * 8 }>::uninit();
+                let (kt0, kt1) = (kt0_buf.as_mut_ptr(), kt1_buf.as_mut_ptr());
                 let rem = k - 8;
                 macro_rules! run_k16 {
                     ($full:tt, $cnt1:expr) => {{
@@ -1586,7 +1581,7 @@ mod avx2 {
                                 let (mut s00, mut s01, mut s10, mut s11) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                                 let (mut s20, mut s21, mut s30, mut s31) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                                 for d in 0..D_HEAD {
-                                    let (vk0, vk1) = (_mm256_load_ps(kt0.0[d].as_ptr()), _mm256_load_ps(kt1.0[d].as_ptr()));
+                                    let (vk0, vk1) = (_mm256_load_ps(kt0.add(d * 8)), _mm256_load_ps(kt1.add(d * 8)));
                                     let q0 = _mm256_broadcast_ss(&*qa0.add(d)); s00 = _mm256_fmadd_ps(q0, vk0, s00); s01 = _mm256_fmadd_ps(q0, vk1, s01);
                                     let q1 = _mm256_broadcast_ss(&*qa1.add(d)); s10 = _mm256_fmadd_ps(q1, vk0, s10); s11 = _mm256_fmadd_ps(q1, vk1, s11);
                                     let q2 = _mm256_broadcast_ss(&*qa2.add(d)); s20 = _mm256_fmadd_ps(q2, vk0, s20); s21 = _mm256_fmadd_ps(q2, vk1, s21);
@@ -1611,7 +1606,7 @@ mod avx2 {
                                     let qa1 = qa0.add(144);
                                     let (mut s00, mut s01, mut s10, mut s11) = (_mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps());
                                     for d in 0..D_HEAD {
-                                        let (vk0, vk1) = (_mm256_load_ps(kt0.0[d].as_ptr()), _mm256_load_ps(kt1.0[d].as_ptr()));
+                                        let (vk0, vk1) = (_mm256_load_ps(kt0.add(d * 8)), _mm256_load_ps(kt1.add(d * 8)));
                                         let q0 = _mm256_broadcast_ss(&*qa0.add(d)); s00 = _mm256_fmadd_ps(q0, vk0, s00); s01 = _mm256_fmadd_ps(q0, vk1, s01);
                                         let q1 = _mm256_broadcast_ss(&*qa1.add(d)); s10 = _mm256_fmadd_ps(q1, vk0, s10); s11 = _mm256_fmadd_ps(q1, vk1, s11);
                                     }
@@ -1631,8 +1626,8 @@ mod avx2 {
                                     let (mut sa, mut sb) = (_mm256_setzero_ps(), _mm256_setzero_ps());
                                     for d in 0..D_HEAD {
                                         let q0 = _mm256_broadcast_ss(&*qa0.add(d));
-                                        sa = _mm256_fmadd_ps(q0, _mm256_load_ps(kt0.0[d].as_ptr()), sa);
-                                        sb = _mm256_fmadd_ps(q0, _mm256_load_ps(kt1.0[d].as_ptr()), sb);
+                                        sa = _mm256_fmadd_ps(q0, _mm256_load_ps(kt0.add(d * 8)), sa);
+                                        sb = _mm256_fmadd_ps(q0, _mm256_load_ps(kt1.add(d * 8)), sb);
                                     }
                                     let (wa, wb) = sm16!(sa, sb);
                                     let (mut a8, mut a4) = (_mm256_setzero_ps(), _mm_setzero_ps());
