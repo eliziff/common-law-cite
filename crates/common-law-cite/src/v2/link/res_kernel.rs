@@ -856,9 +856,10 @@ mod avx2 {
                 _mm256_sub_ps($c0, vm), _mm256_sub_ps($c1, vm), _mm256_sub_ps($c2, vm),
                 _mm256_sub_ps($c3, vm), _mm256_sub_ps($c4, vm), _mm256_sub_ps($c5, vm),
             );
-            let mut vv = _mm256_mul_ps(d0, d0);
-            vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
-            vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv); vv = _mm256_fmadd_ps(d5, d5, vv);
+            let q0 = _mm256_fmadd_ps(d1, d1, _mm256_mul_ps(d0, d0));
+            let q1 = _mm256_fmadd_ps(d3, d3, _mm256_mul_ps(d2, d2));
+            let q2 = _mm256_fmadd_ps(d5, d5, _mm256_mul_ps(d4, d4));
+            let vv = _mm256_add_ps(_mm256_add_ps(q0, q1), q2);
             let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV48 + LN_EPS);
             let (w_p, b_p, out_p): (*const f32, *const f32, *mut f32) = ($wp, $bp, $out);
             macro_rules! emit { ($d:expr, $off:expr) => {
@@ -1220,9 +1221,9 @@ mod avx2 {
                 let (v0, v1, v2, v3, v4) = (_mm256_load_ps(yr), _mm256_load_ps(yr.add(8)), _mm256_load_ps(yr.add(16)), _mm256_load_ps(yr.add(24)), _mm256_load_ps(yr.add(32)));
                 let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * INV40);
                 let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
-                let mut vv = _mm256_mul_ps(d0, d0);
-                vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
-                vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
+                let q0 = _mm256_fmadd_ps(d1, d1, _mm256_mul_ps(d0, d0));
+                let q1 = _mm256_fmadd_ps(d3, d3, _mm256_mul_ps(d2, d2));
+                let vv = _mm256_add_ps(_mm256_add_ps(q0, q1), _mm256_mul_ps(d4, d4));
                 let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
                 macro_rules! norm { ($d:expr, $off:expr) => {
                     _mm256_store_ps(yr.add($off), _mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(wp.add($off)), _mm256_loadu_ps(lbp.add($off))));
@@ -1260,7 +1261,7 @@ mod avx2 {
     }
 
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn layernorm_avx2(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
+    pub(super) unsafe fn layernorm_avx2<const APPLY_SILU: bool>(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32]) {
         debug_assert_eq!(ln.weight.len(), D_MODEL);
         let (xp, yp, wp, bp) = (x.as_ptr(), y.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
         for t in 0..rows {
@@ -1272,7 +1273,7 @@ mod avx2 {
                 wp, bp, yp.add(off)
             );
         }
-        if apply_silu {
+        if APPLY_SILU {
             silu_inplace_8x_avx2::<false>(yp, rows * D_MODEL);
         }
     }
@@ -1922,8 +1923,8 @@ fn run_linear_k48_nobias<const OUT_DIM: usize, const ACC: bool>(avx: bool, x: &[
 }
 
 #[inline]
-fn run_layernorm(avx: bool, x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
-    dispatch_avx!(avx, avx2::layernorm_avx2(x, rows, ln, y, apply_silu), layernorm_scalar(x, rows, ln, y, apply_silu, None));
+fn run_layernorm<const APPLY_SILU: bool>(avx: bool, x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32]) {
+    dispatch_avx!(avx, avx2::layernorm_avx2::<APPLY_SILU>(x, rows, ln, y), layernorm_scalar(x, rows, ln, y, APPLY_SILU, None));
 }
 
 #[inline]
@@ -2102,7 +2103,7 @@ fn run_set_attn_block<const PROFILED: bool>(
                 let rem = (m1_end - base).min(QKV_CAP);
                 let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
                 let ln_s = unsafe { io_buf.as_mut_slice(rem * D_MODEL) };
-                run_layernorm(avx, hs, rem, &blk.ln1, ln_s, false);
+                run_layernorm::<false>(avx, hs, rem, &blk.ln1, ln_s);
                 run_linear_k48_nobias::<48, true>(avx, ln_s, rem, &blk.w_ov, hs);
                 base += rem;
             }
@@ -2128,7 +2129,7 @@ fn run_set_attn_block<const PROFILED: bool>(
             };
 
             let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-            run_layernorm(avx, hs, rows, &blk.ln1, io_s, false);
+            run_layernorm::<false>(avx, hs, rows, &blk.ln1, io_s);
             run_linear_k48_nobias::<144, false>(avx, io_s, rows, &blk.qkv, qkv_s);
             if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 
@@ -2662,9 +2663,9 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             let hm_s = &mut scratch.hm[base * D_MODEL..(base + rem) * D_MODEL];
             let hmt_s = &mut scratch.hm_tmp[base * D_MODEL..(base + rem) * D_MODEL];
             run_linear_out48_bias(avx, m_s, rem, &weights.m_enc_0, tmp_s);
-            run_layernorm(avx, tmp_s, rem, &weights.m_enc_ln0, hm_s, true);
+            run_layernorm::<true>(avx, tmp_s, rem, &weights.m_enc_ln0, hm_s);
             run_linear_out48_bias(avx, hm_s, rem, &weights.m_enc_1, tmp_s);
-            run_layernorm(avx, tmp_s, rem, &weights.m_enc_ln1, hm_s, true);
+            run_layernorm::<true>(avx, tmp_s, rem, &weights.m_enc_ln1, hm_s);
             run_linear_out48_bias(avx, hm_s, rem, &weights.c_enc_hm, hmt_s);
             base += rem;
         }
