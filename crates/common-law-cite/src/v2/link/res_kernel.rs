@@ -1321,7 +1321,7 @@ mod avx2 {
     }
 
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn f32_head_avx2(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumulate: bool) {
+    pub(super) unsafe fn f32_head_avx2(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32]) {
         let kp = head.in_pad;
         let (wp, xp, yp) = (head.weight.as_ptr(), x.as_ptr(), y.as_mut_ptr());
         let vb = _mm_set1_ps(head.bias);
@@ -1338,9 +1338,7 @@ mod avx2 {
                 a3 = _mm256_fmadd_ps(_mm256_loadu_ps(x3.add(k)), vw, a3);
                 k += 8;
             }
-            let mut r = _mm_add_ps(hsum4_avx2(a0, a1, a2, a3), vb);
-            if accumulate { r = _mm_add_ps(r, _mm_loadu_ps(yp.add(t))); }
-            _mm_storeu_ps(yp.add(t), r);
+            _mm_storeu_ps(yp.add(t), _mm_add_ps(hsum4_avx2(a0, a1, a2, a3), vb));
             t += 4;
         }
         while t < rows {
@@ -1351,8 +1349,7 @@ mod avx2 {
                 acc = _mm256_fmadd_ps(_mm256_loadu_ps(xr.add(k)), _mm256_loadu_ps(wp.add(k)), acc);
                 k += 8;
             }
-            let v = hsum_ps_avx2(acc) + head.bias;
-            if accumulate { *yp.add(t) += v; } else { *yp.add(t) = v; }
+            *yp.add(t) = hsum_ps_avx2(acc) + head.bias;
             t += 1;
         }
     }
@@ -1978,8 +1975,8 @@ fn run_calibrate_preds(
 }
 
 #[inline]
-fn run_f32_head(avx: bool, x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumulate: bool) {
-    dispatch_avx!(avx, avx2::f32_head_avx2(x, rows, head, y, accumulate), f32_head_scalar(x, rows, head, y, accumulate));
+fn run_f32_head(avx: bool, x: &[f32], rows: usize, head: &F32Head, y: &mut [f32]) {
+    dispatch_avx!(avx, avx2::f32_head_avx2(x, rows, head, y), f32_head_scalar(x, rows, head, y, false));
 }
 
 #[inline]
@@ -2704,7 +2701,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             gi[116..126].copy_from_slice(&scratch.id_e[i * 10..i * 10 + 10]);
             gi[126] = 0.0; gi[127] = 0.0;
         }
-        run_f32_head(avx, &scratch.gate_in, n, &weights.gate_pre, &mut scratch.z_g, false);
+        run_f32_head(avx, &scratch.gate_in, n, &weights.gate_pre, &mut scratch.z_g);
         update_p_g(&scratch.order, &scratch.z_g, &mut scratch.p_g);
     });
 
