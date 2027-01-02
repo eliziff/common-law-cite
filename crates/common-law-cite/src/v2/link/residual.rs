@@ -266,15 +266,15 @@ impl AuthEntry {
                 if pins.iter().any(|p| is_prov_kind(p.kind) && !(p.kind == PinpointKind::Section && sec_g)) {
                     return false;
                 }
-                // Reporter page bounds check for non-Supra Page pinpoints on reporter-only cases
+                // Reporter page bounds check for Page pinpoints on reporter-only cases (including Supra!)
                 let pages: Vec<u32> = pins.iter().filter(|p| p.kind == PinpointKind::Page).filter_map(|p| p.first_num).collect();
-                if !pages.is_empty() && !matches!(form_bucket, 1 | 2) && !self.rep_start_pages.is_empty() {
+                if !pages.is_empty() && !self.rep_start_pages.is_empty() {
                     let has_p_cue = raw_low.contains("p.") || raw_low.contains("page");
                     if self.has_neutral && !has_p_cue {
                         return true;
                     }
                     let max_off = if is_us { 150 } else { 200 };
-                    let skip_lo = is_named_ref && !has_p_cue;
+                    let skip_lo = is_named_ref && !has_p_cue && !matches!(form_bucket, 1 | 2);
                     let fits = self.rep_start_pages.iter().any(|&fpg| {
                         pages.iter().all(|&pg| (skip_lo || pg >= fpg) && pg <= fpg.saturating_add(max_off))
                     });
@@ -1178,7 +1178,7 @@ fn named_ref_hard_compatible(
         }
     }
 
-    // 2. Legislative head-noun invariant on named legislative references (`Rules` vs `Ordinance`, `Order` vs `Act`)
+    // 2. Legislative head-noun invariant on named legislative references (`Rules` vs `Ordinance`, `Order` vs `Act`, `Rules` vs `Practice Direction`)
     if a.authority.is_legislation() {
         let q_stripped = strip_leg_title(nh);
         let q_head = head_leg_noun_id(q_stripped).map(|(id, _)| id).unwrap_or(0);
@@ -1187,7 +1187,11 @@ fn named_ref_hard_compatible(
         }
         // `... Order` / `... Scheme` / `... Notice` (`head_leg_noun_id == None`) must not match an `Act`/`Ordinance`
         let last_word = q_stripped.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).last().unwrap_or("");
-        if q_head == 0 && a.head_noun_id != 0 && matches_ascii_ci(last_word, &["order", "orders", "scheme", "notice", "proclamation"]) {
+        if q_head == 0 && a.head_noun_id != 0 && matches_ascii_ci(last_word, &["order", "orders", "scheme", "notice", "proclamation", "direction", "directions"]) {
+            return false;
+        }
+        // Conversely, a `Practice Direction` must not match `Rules`/`Act`/`Ordinance`
+        if q_head != 0 && contains_ascii_ci(&a.title_raw, b"practice direction") && !contains_ascii_ci(nh, b"direction") {
             return false;
         }
     }
@@ -1565,6 +1569,11 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
         // Determine if quote has any prior authority for Ibid scoping
         let quote_has_prior = r.in_quote && qid >= 0 && auths.iter().any(|a| a.in_quote_id(qid) && a.last_prior_byte(sb).is_some());
 
+        // Count how many distinct authorities live in target_note_idx (for safe unstyled_note_case check)
+        let target_note_auth_count: usize = target_note_idx.map_or(0, |tni| {
+            auths.iter().filter(|a| a.in_note(tni)).count()
+        });
+
         for (ai, a) in auths.iter().enumerate() {
             let is_p1 = r.p1_target_auth == Some(ai);
 
@@ -1650,8 +1659,12 @@ pub fn build_residuals(scan: &DocScan<'_>, opts: &Options, scratch: &Scratch) ->
             };
             if is_named_ref && !is_p1 {
                 let any_lex = exp_s || exact_n || acro || lex_rec > 0.0;
-                // Exception: unstyled single case in target footnote N (only if no lexical hint contradicts)
-                let unstyled_note_case = r.form_bucket == 1 && supra_exact && !a.has_style && a.authority == Authority::Case;
+                // Exception: unstyled single case ONLY when it is the SOLE authority in target footnote N!
+                let unstyled_note_case = r.form_bucket == 1
+                    && supra_exact
+                    && target_note_auth_count == 1
+                    && !a.has_style
+                    && a.authority == Authority::Case;
                 if !any_lex && !unstyled_note_case {
                     continue;
                 }
