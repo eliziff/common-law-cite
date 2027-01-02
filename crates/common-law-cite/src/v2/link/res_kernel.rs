@@ -505,7 +505,6 @@ pub struct ResKernelScratch {
     n_terms_dense: usize,
     sent_cnt_vec: Vec<u32>,
     para_cnt_vec: Vec<u32>,
-    term_cnt_vec: Vec<u32>,
     note_cnt_map: FxMap<u32, u32>,
     quote_cnt_map: FxMap<u32, u32>,
     run_cnt_map: FxMap<u32, u32>,
@@ -928,44 +927,15 @@ mod avx2 {
     }
 
     macro_rules! gemm_tail8 {
-        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, 6) => {{
-            let (x0, x1, x2, x3, x4, x5) = ($x, $x.add($kd), $x.add(2*$kd), $x.add(3*$kd), $x.add(4*$kd), $x.add(5*$kd));
-            let (y0, y1, y2, y3, y4, y5) = ($y, $y.add($od), $y.add(2*$od), $y.add(3*$od), $y.add(4*$od), $y.add(5*$od));
-            let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = if $acc {
-                let mut t = (
-                    _mm256_loadu_ps(y0.add($o)), _mm256_loadu_ps(y1.add($o)), _mm256_loadu_ps(y2.add($o)),
-                    _mm256_loadu_ps(y3.add($o)), _mm256_loadu_ps(y4.add($o)), _mm256_loadu_ps(y5.add($o)),
-                );
-                if $hb {
-                    t.0 = _mm256_add_ps(t.0, $b0); t.1 = _mm256_add_ps(t.1, $b0); t.2 = _mm256_add_ps(t.2, $b0);
-                    t.3 = _mm256_add_ps(t.3, $b0); t.4 = _mm256_add_ps(t.4, $b0); t.5 = _mm256_add_ps(t.5, $b0);
-                }
-                t
-            } else { ($b0, $b0, $b0, $b0, $b0, $b0) };
+        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, [$(($r:expr, $xr:ident, $yr:ident, $c0:ident)),+]) => {{
+            $(let ($xr, $yr) = ($x.add($r * $kd), $y.add($r * $od));)+
+            $(let mut $c0 = $b0;)+
             let mut wp = $panel;
             for k in 0..$kd {
                 let vw = _mm256_load_ps(wp); wp = wp.add(8);
-                c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x0.add(k)), vw, c0);
-                c1 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x1.add(k)), vw, c1);
-                c2 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x2.add(k)), vw, c2);
-                c3 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x3.add(k)), vw, c3);
-                c4 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x4.add(k)), vw, c4);
-                c5 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*x5.add(k)), vw, c5);
+                $($c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*$xr.add(k)), vw, $c0);)+
             }
-            _mm256_storeu_ps(y0.add($o), c0); _mm256_storeu_ps(y1.add($o), c1); _mm256_storeu_ps(y2.add($o), c2);
-            _mm256_storeu_ps(y3.add($o), c3); _mm256_storeu_ps(y4.add($o), c4); _mm256_storeu_ps(y5.add($o), c5);
-        }};
-        ($x:expr, $y:expr, $kd:expr, $od:expr, $o:expr, $panel:expr, $b0:expr, $hb:expr, $acc:expr, 1) => {{
-            let mut c0 = if $acc {
-                let a = _mm256_loadu_ps($y.add($o));
-                if $hb { _mm256_add_ps(a, $b0) } else { a }
-            } else { $b0 };
-            let mut wp = $panel;
-            for k in 0..$kd {
-                let vw = _mm256_load_ps(wp); wp = wp.add(8);
-                c0 = _mm256_fmadd_ps(_mm256_broadcast_ss(&*$x.add(k)), vw, c0);
-            }
-            _mm256_storeu_ps($y.add($o), c0);
+            $(_mm256_storeu_ps($yr.add($o), $c0);)+
         }};
     }
 
@@ -1240,11 +1210,11 @@ mod avx2 {
                 let b0 = _mm256_loadu_ps(bp.add(o));
                 let mut r = 0usize;
                 while r < full6 {
-                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, true, false, 6);
+                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, [(0,x0,y0,c0),(1,x1,y1,c1),(2,x2,y2,c2),(3,x3,y3,c3),(4,x4,y4,c4),(5,x5,y5,c5)]);
                     r += 6;
                 }
                 while r < rem {
-                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, true, false, 1);
+                    gemm_tail8!(x_ptr.add(r * IN_D), y_ptr.add(r * H_D), IN_D, H_D, o, panel, b0, [(0,x0,y0,c0)]);
                     r += 1;
                 }
             }
@@ -1270,21 +1240,17 @@ mod avx2 {
 
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn layernorm_avx2(x: &[f32], rows: usize, ln: &LayerNorm, y: &mut [f32], apply_silu: bool) {
-        let dim = ln.dim;
+        debug_assert_eq!(ln.dim, D_MODEL);
         let (xp, yp, wp, bp) = (x.as_ptr(), y.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
-        if dim == 48 {
-            for t in 0..rows {
-                let off = t * 48;
-                let xr = xp.add(off);
-                ln48_store!(
-                    _mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)),
-                    _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)), _mm256_loadu_ps(xr.add(40)),
-                    wp, bp, apply_silu, None::<*const f32>, yp.add(off)
-                );
-            }
-            return;
+        for t in 0..rows {
+            let off = t * D_MODEL;
+            let xr = xp.add(off);
+            ln48_store!(
+                _mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)),
+                _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)), _mm256_loadu_ps(xr.add(40)),
+                wp, bp, apply_silu, None::<*const f32>, yp.add(off)
+            );
         }
-        super::layernorm_scalar(x, rows, ln, y, apply_silu, None);
     }
 
     #[target_feature(enable = "avx2,fma")]
@@ -1689,27 +1655,32 @@ mod avx2 {
         }
     }
 
-    /// Accumulate `h_win[0..48]` AND contiguous `w_xc[0..16]` in registers with zero indirect gathers!
+    /// Accumulate `h_win[0..48]`, contiguous `w_xc[0..16]`, and optionally `w_gc[0..2]` in a single pass.
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn weighted_pool48_xc16_avx2(
+    pub(super) unsafe fn weighted_pool48_xc16_avx2<const HAS_G: bool>(
         h_cur: &[f32],
         xc_sel_pad: &[f32],
         p_rank: &[f32],
+        g_in: *const f32,
         cs: usize,
         ce: usize,
         hw_dst: &mut [f32],
         wxc_dst: &mut [f32; 16],
+        wgc_dst: &mut [f32; 2],
     ) {
         let (mut h0, mut h1, mut h2, mut h3, mut h4, mut h5) = (
             _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
             _mm256_setzero_ps(), _mm256_setzero_ps(), _mm256_setzero_ps(),
         );
         let (mut x0, mut x1) = (_mm256_setzero_ps(), _mm256_setzero_ps());
+        let (mut g0, mut g1) = (0.0f32, 0.0f32);
         let mut hp = h_cur.as_ptr().add(cs * D_MODEL);
         let mut xp = xc_sel_pad.as_ptr().add(cs * 16);
+        let mut gp = if HAS_G { g_in.add(cs * 10) } else { core::ptr::null() };
         let pp = p_rank.as_ptr();
         for c in cs..ce {
-            let vp = _mm256_broadcast_ss(&*pp.add(c));
+            let p = *pp.add(c);
+            let vp = _mm256_set1_ps(p);
             h0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp), h0);
             h1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(8)), h1);
             h2 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(16)), h2);
@@ -1718,6 +1689,11 @@ mod avx2 {
             h5 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(hp.add(40)), h5);
             x0 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp), x0);
             x1 = _mm256_fmadd_ps(vp, _mm256_loadu_ps(xp.add(8)), x1);
+            if HAS_G {
+                g0 += p * (*gp.add(6) + *gp.add(7));
+                g1 += p * (*gp.add(1) + *gp.add(8));
+                gp = gp.add(10);
+            }
             hp = hp.add(D_MODEL);
             xp = xp.add(16);
         }
@@ -1725,6 +1701,7 @@ mod avx2 {
         _mm256_storeu_ps(hd, h0); _mm256_storeu_ps(hd.add(8), h1); _mm256_storeu_ps(hd.add(16), h2);
         _mm256_storeu_ps(hd.add(24), h3); _mm256_storeu_ps(hd.add(32), h4); _mm256_storeu_ps(hd.add(40), h5);
         _mm256_storeu_ps(wxc_dst.as_mut_ptr(), x0); _mm256_storeu_ps(wxc_dst.as_mut_ptr().add(8), x1);
+        if HAS_G { wgc_dst[0] = g0; wgc_dst[1] = g1; }
     }
 }
 
@@ -1828,11 +1805,30 @@ fn run_softmax_inplace(avx: bool, buf: &mut [f32], mx: f32) -> f32 {
 }
 
 #[inline]
-fn run_weighted_pool48_xc16(avx: bool, h_cur: &[f32], xc_sel_pad: &[f32], p_rank: &[f32], cs: usize, ce: usize, hw: &mut [f32], w_xc: &mut [f32; 16]) {
+fn run_weighted_pool48_xc16(
+    avx: bool,
+    h_cur: &[f32],
+    xc_sel_pad: &[f32],
+    p_rank: &[f32],
+    g_in: Option<&[f32]>,
+    cs: usize,
+    ce: usize,
+    hw: &mut [f32],
+    w_xc: &mut [f32; 16],
+    w_gc: &mut [f32; 2],
+) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::weighted_pool48_xc16_avx2(h_cur, xc_sel_pad, p_rank, cs, ce, hw, w_xc) }; return; }
+    if avx {
+        unsafe {
+            match g_in {
+                Some(gp) => avx2::weighted_pool48_xc16_avx2::<true>(h_cur, xc_sel_pad, p_rank, gp.as_ptr(), cs, ce, hw, w_xc, w_gc),
+                None => avx2::weighted_pool48_xc16_avx2::<false>(h_cur, xc_sel_pad, p_rank, core::ptr::null(), cs, ce, hw, w_xc, w_gc),
+            }
+        }
+        return;
+    }
     let _ = avx;
-    weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, cs, ce, hw, w_xc);
+    weighted_pool48_xc16_scalar(h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, w_xc, w_gc);
 }
 
 #[inline]
@@ -1976,7 +1972,6 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     }
     scratch.sent_cnt_vec.clear(); scratch.sent_cnt_vec.resize(max_sent.max(1), 0);
     scratch.para_cnt_vec.clear(); scratch.para_cnt_vec.resize(max_para.max(1) + 1, 0);
-    scratch.term_cnt_vec.clear(); scratch.term_cnt_vec.resize(max_term.max(1), 0);
     scratch.para_id_map.clear(); scratch.para_id_map.resize(max_para.max(1), u32::MAX);
     scratch.term_id_map.clear(); scratch.term_id_map.resize(max_term.max(1), 0);
 
@@ -1998,7 +1993,6 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         scratch.sent_cnt_vec[sid] += 1;
         scratch.para_cnt_vec[pid] += 1;
         if tid > 0 {
-            scratch.term_cnt_vec[tid] += 1;
             let mut td = scratch.term_id_map[tid];
             if td == 0 { td = n_td; n_td += 1; scratch.term_id_map[tid] = td; scratch.term_cnt.push(0); }
             scratch.term_dense[i] = td;
@@ -2029,7 +2023,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         let act_note = slot.note_id >= 0 && (scratch.note_cnt_map.get(&(slot.note_id as u32)).copied().unwrap_or(0) > 1
             || scratch.note_cnt_map.contains_key(&((slot.note_id as u32) + 1)));
         let act_quote = slot.quote_id >= 0 && scratch.quote_cnt_map.get(&(slot.quote_id as u32)).copied().unwrap_or(0) > 1;
-        let act_term = slot.term_id > 0 && scratch.term_cnt_vec[slot.term_id as usize] > 1;
+        let act_term = scratch.term_cnt[scratch.term_dense[i] as usize] > 1;
         let act_run = slot.pin_run_id > 0 && scratch.run_cnt_map.get(&slot.pin_run_id).copied().unwrap_or(0) > 1;
         if !(act_sent || act_para || act_note || act_quote || act_term || act_run) { continue; }
         for (j, cand) in slot.cands.iter().enumerate() {
@@ -2231,17 +2225,8 @@ fn pool_rank_and_summary(
         };
 
         let mut w_xc = [0.0f32; 16];
-        run_weighted_pool48_xc16(avx, h_cur, xc_sel_pad, p_rank, cs, ce, hw, &mut w_xc);
-
         let mut w_gc = [0.0f32; 2];
-        if let Some(gp) = g_in {
-            for c in cs..ce {
-                let p = p_rank[c];
-                let gr = &gp[c * 10..c * 10 + 10];
-                w_gc[0] += p * (gr[6] + gr[7]);
-                w_gc[1] += p * (gr[1] + gr[8]);
-            }
-        }
+        run_weighted_pool48_xc16(avx, h_cur, xc_sel_pad, p_rank, g_in, cs, ce, hw, &mut w_xc, &mut w_gc);
         let (l1p, iln) = if k <= 16 { (k_l1p[k], k_iln[k]) } else { let kf = k as f32; (kf.ln_1p() / 3.0, (kf + 1.0).ln().recip()) };
         sr_out[0] = l1p;
         sr_out[1] = 0.0;
@@ -2268,10 +2253,12 @@ fn weighted_pool48_xc16_scalar(
     h_cur: &[f32],
     xc_sel_pad: &[f32],
     p_rank: &[f32],
+    g_in: Option<&[f32]>,
     cs: usize,
     ce: usize,
     hw: &mut [f32],
     w_xc: &mut [f32; 16],
+    w_gc: &mut [f32; 2],
 ) {
     hw.fill(0.0);
     for c in cs..ce {
@@ -2280,6 +2267,11 @@ fn weighted_pool48_xc16_scalar(
         for d in 0..D_MODEL { hw[d] += p * hc[d]; }
         let xs = &xc_sel_pad[c * 16..c * 16 + 13];
         for u in 0..13 { w_xc[u] += p * xs[u]; }
+        if let Some(gp) = g_in {
+            let gr = &gp[c * 10..c * 10 + 10];
+            w_gc[0] += p * (gr[6] + gr[7]);
+            w_gc[1] += p * (gr[1] + gr[8]);
+        }
     }
 }
 
