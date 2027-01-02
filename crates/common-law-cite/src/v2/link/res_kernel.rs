@@ -440,7 +440,6 @@ pub struct ResKernelScratch {
     summ: Vec<f32>,
     gate_in: Vec<f32>,
     gate_h: Vec<f32>,
-    gate_ln_out: Vec<f32>,
     g_term_loo: Vec<f32>,
     g_para_loo: Vec<f32>,
     g_idx: Vec<[u32; 8]>,
@@ -1194,47 +1193,85 @@ mod avx2 {
         }
     }
 
-    /// Single-pass fused sparse `KMajor48` projection + `LayerNorm(48)` + `SiLU`!
-    /// Eliminates ~82% of zero-feature FMAs in `c_enc_xc` with zero intermediate buffer traffic.
-    #[inline]
+    /// Single-pass fused sparse `KMajor48` projection + `LayerNorm(48)` + `SiLU` across ALL candidates,
+    /// hoisting `ln_w`/`ln_b` ONCE per doc (instead of per candidate) and packing `xc_sel_pad [M, 16]`.
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn sparse_km48_ln_silu_avx2(
-        x: *const f32,
+    pub(super) unsafe fn c_enc_sparse_avx2(
+        doc: &super::ResidualDoc,
+        order: &[u32],
+        slot_ranges: &[(usize, usize)],
+        hm_base: &[f32],
         w: &KMajor48,
-        ln_w: *const f32,
-        ln_b: *const f32,
-        base: *const f32,
-        out: *mut f32,
+        ln: &LayerNorm,
+        xc_sel_cols: &[usize; super::XC_SEL_LEN],
+        h1: &mut [f32],
+        xc_sel_pad: &mut [f32],
     ) {
-        let wb = w.bias.as_ptr();
-        let mut c0 = _mm256_add_ps(_mm256_loadu_ps(base), _mm256_loadu_ps(wb));
-        let mut c1 = _mm256_add_ps(_mm256_loadu_ps(base.add(8)), _mm256_loadu_ps(wb.add(8)));
-        let mut c2 = _mm256_add_ps(_mm256_loadu_ps(base.add(16)), _mm256_loadu_ps(wb.add(16)));
-        let mut c3 = _mm256_add_ps(_mm256_loadu_ps(base.add(24)), _mm256_loadu_ps(wb.add(24)));
-        let mut c4 = _mm256_add_ps(_mm256_loadu_ps(base.add(32)), _mm256_loadu_ps(wb.add(32)));
-        let mut c5 = _mm256_add_ps(_mm256_loadu_ps(base.add(40)), _mm256_loadu_ps(wb.add(40)));
-        let mut wp = w.w_km.as_ptr();
-        for k in 0..w.in_dim {
-            let xv = *x.add(k);
-            if xv != 0.0 {
-                let vx = _mm256_set1_ps(xv);
-                c0 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp), c0);
-                c1 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp.add(8)), c1);
-                c2 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp.add(16)), c2);
-                c3 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp.add(24)), c3);
-                c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp.add(32)), c4);
-                c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wp.add(40)), c5);
+        let (wp, bp, wb) = (ln.weight.as_ptr(), ln.bias.as_ptr(), w.bias.as_ptr());
+        let (lw0, lw1, lw2, lw3, lw4, lw5) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(wp.add(40)));
+        let (lb0, lb1, lb2, lb3, lb4, lb5) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)), _mm256_loadu_ps(bp.add(40)));
+        let (wb0, wb1, wb2, wb3, wb4, wb5) = (_mm256_loadu_ps(wb), _mm256_loadu_ps(wb.add(8)), _mm256_loadu_ps(wb.add(16)), _mm256_loadu_ps(wb.add(24)), _mm256_loadu_ps(wb.add(32)), _mm256_loadu_ps(wb.add(40)));
+        let (h1_ptr, xs_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), hm_base.as_ptr());
+        let in_dim = w.in_dim;
+        let w_km = w.w_km.as_ptr();
+
+        for (i, &oi) in order.iter().enumerate() {
+            let s = &doc.slots[oi as usize];
+            let (cs, _) = slot_ranges[i];
+            let base = hm_ptr.add(i * D_MODEL);
+            let b0 = _mm256_add_ps(_mm256_loadu_ps(base), wb0);
+            let b1 = _mm256_add_ps(_mm256_loadu_ps(base.add(8)), wb1);
+            let b2 = _mm256_add_ps(_mm256_loadu_ps(base.add(16)), wb2);
+            let b3 = _mm256_add_ps(_mm256_loadu_ps(base.add(24)), wb3);
+            let b4 = _mm256_add_ps(_mm256_loadu_ps(base.add(32)), wb4);
+            let b5 = _mm256_add_ps(_mm256_loadu_ps(base.add(40)), wb5);
+            for (j, cand) in s.cands.iter().enumerate() {
+                let c = cs + j;
+                let x = cand.feats.as_ptr();
+                let (mut c0, mut c1, mut c2, mut c3, mut c4, mut c5) = (b0, b1, b2, b3, b4, b5);
+                let mut wpk = w_km;
+                for k in 0..in_dim {
+                    let xv = *x.add(k);
+                    if xv != 0.0 {
+                        let vx = _mm256_set1_ps(xv);
+                        c0 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk), c0);
+                        c1 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(8)), c1);
+                        c2 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(16)), c2);
+                        c3 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(24)), c3);
+                        c4 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(32)), c4);
+                        c5 = _mm256_fmadd_ps(vx, _mm256_loadu_ps(wpk.add(40)), c5);
+                    }
+                    wpk = wpk.add(D_MODEL);
+                }
+                ln48_store!(c0, c1, c2, c3, c4, c5, lw0, lw1, lw2, lw3, lw4, lw5, lb0, lb1, lb2, lb3, lb4, lb5, true, None::<*const f32>, h1_ptr.add(c * D_MODEL));
+                let xs = xs_ptr.add(c * 16);
+                for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
+                *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
             }
-            wp = wp.add(D_MODEL);
         }
-        ln48_store!(
-            c0, c1, c2, c3, c4, c5,
-            _mm256_loadu_ps(ln_w), _mm256_loadu_ps(ln_w.add(8)), _mm256_loadu_ps(ln_w.add(16)),
-            _mm256_loadu_ps(ln_w.add(24)), _mm256_loadu_ps(ln_w.add(32)), _mm256_loadu_ps(ln_w.add(40)),
-            _mm256_loadu_ps(ln_b), _mm256_loadu_ps(ln_b.add(8)), _mm256_loadu_ps(ln_b.add(16)),
-            _mm256_loadu_ps(ln_b.add(24)), _mm256_loadu_ps(ln_b.add(32)), _mm256_loadu_ps(ln_b.add(40)),
-            true, None::<*const f32>, out
-        );
+    }
+
+    #[target_feature(enable = "avx2,fma")]
+    pub(super) unsafe fn layernorm40_inplace_silu_avx2(x: &mut [f32], rows: usize, ln: &LayerNorm) {
+        const INV40: f32 = 1.0 / 40.0;
+        let (xp, wp, bp) = (x.as_mut_ptr(), ln.weight.as_ptr(), ln.bias.as_ptr());
+        let (w0, w1, w2, w3, w4) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)));
+        let (b0, b1, b2, b3, b4) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)));
+        for t in 0..rows {
+            let xr = xp.add(t * 40);
+            let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)), _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)));
+            let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * INV40);
+            let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
+            let mut vv = _mm256_mul_ps(d0, d0);
+            vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
+            vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
+            let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
+            _mm256_storeu_ps(xr, silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), w0, b0)));
+            _mm256_storeu_ps(xr.add(8), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), w1, b1)));
+            _mm256_storeu_ps(xr.add(16), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), w2, b2)));
+            _mm256_storeu_ps(xr.add(24), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), w3, b3)));
+            _mm256_storeu_ps(xr.add(32), silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), w4, b4)));
+        }
     }
 
     #[target_feature(enable = "avx2,fma")]
@@ -1252,34 +1289,6 @@ mod avx2 {
                     _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)), _mm256_loadu_ps(xr.add(40)),
                     w0, w1, w2, w3, w4, w5, b0, b1, b2, b3, b4, b5, apply_silu, None::<*const f32>, yp.add(off)
                 );
-            }
-            return;
-        }
-        let inv_d = 1.0 / (dim as f32);
-        if dim == 40 {
-            let (w0, w1, w2, w3, w4) = (_mm256_loadu_ps(wp), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(wp.add(32)));
-            let (b0, b1, b2, b3, b4) = (_mm256_loadu_ps(bp), _mm256_loadu_ps(bp.add(8)), _mm256_loadu_ps(bp.add(16)), _mm256_loadu_ps(bp.add(24)), _mm256_loadu_ps(bp.add(32)));
-            for t in 0..rows {
-                let off = t * 40;
-                let (xr, yr) = (xp.add(off), yp.add(off));
-                let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(xr), _mm256_loadu_ps(xr.add(8)), _mm256_loadu_ps(xr.add(16)), _mm256_loadu_ps(xr.add(24)), _mm256_loadu_ps(xr.add(32)));
-                let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * inv_d);
-                let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
-                let mut vv = _mm256_mul_ps(d0, d0);
-                vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
-                vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
-                let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * inv_d + LN_EPS);
-                let mut o0 = _mm256_fmadd_ps(_mm256_mul_ps(d0, vi), w0, b0);
-                let mut o1 = _mm256_fmadd_ps(_mm256_mul_ps(d1, vi), w1, b1);
-                let mut o2 = _mm256_fmadd_ps(_mm256_mul_ps(d2, vi), w2, b2);
-                let mut o3 = _mm256_fmadd_ps(_mm256_mul_ps(d3, vi), w3, b3);
-                let mut o4 = _mm256_fmadd_ps(_mm256_mul_ps(d4, vi), w4, b4);
-                if apply_silu {
-                    o0 = silu_ps_avx2(o0); o1 = silu_ps_avx2(o1); o2 = silu_ps_avx2(o2);
-                    o3 = silu_ps_avx2(o3); o4 = silu_ps_avx2(o4);
-                }
-                _mm256_storeu_ps(yr, o0); _mm256_storeu_ps(yr.add(8), o1); _mm256_storeu_ps(yr.add(16), o2);
-                _mm256_storeu_ps(yr.add(24), o3); _mm256_storeu_ps(yr.add(32), o4);
             }
             return;
         }
@@ -1707,6 +1716,62 @@ fn run_set_attention(avx: bool, qkv: &[f32], slot_ranges: &[(usize, usize)], shi
 }
 
 #[inline]
+fn run_c_enc_sparse(
+    avx: bool,
+    doc: &ResidualDoc,
+    order: &[u32],
+    slot_ranges: &[(usize, usize)],
+    hm_base: &[f32],
+    weights: &CiteResWeights,
+    h1: &mut [f32],
+    xc_sel_pad: &mut [f32],
+) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx {
+        unsafe {
+            avx2::c_enc_sparse_avx2(
+                doc, order, slot_ranges, hm_base, &weights.c_enc_xc, &weights.c_enc_ln0,
+                &weights.xc_sel_cols, h1, xc_sel_pad,
+            );
+        }
+        return;
+    }
+    let _ = avx;
+    let cols = &weights.xc_sel_cols;
+    for (i, &oi) in order.iter().enumerate() {
+        let s = &doc.slots[oi as usize];
+        let (cs, _) = slot_ranges[i];
+        let base = &hm_base[i * D_MODEL..(i + 1) * D_MODEL];
+        for (j, cand) in s.cands.iter().enumerate() {
+            let c = cs + j;
+            sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, &mut h1[c * D_MODEL..(c + 1) * D_MODEL]);
+            let xs = &mut xc_sel_pad[c * 16..(c + 1) * 16];
+            for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
+            xs[13] = 0.0; xs[14] = 0.0; xs[15] = 0.0;
+        }
+    }
+}
+
+#[inline]
+fn run_g_proj_fused(avx: bool, g_in: &[f32], h1: &[f32], rows: usize, w: &PackedLinear, ln: &LayerNorm, out: &mut [f32]) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx { unsafe { avx2::g_proj_fused_avx2(g_in, h1, rows, w, ln, out) }; return; }
+    let _ = avx;
+    let mut ln_s = vec![0.0f32; rows * D_MODEL];
+    linear_scalar(g_in, rows, w, &mut ln_s, false, false);
+    layernorm_scalar(&ln_s, rows, ln, out, true, Some(h1));
+}
+
+#[inline]
+fn run_layernorm40_inplace_silu(avx: bool, x: &mut [f32], rows: usize, ln: &LayerNorm) {
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    if avx { unsafe { avx2::layernorm40_inplace_silu_avx2(x, rows, ln) }; return; }
+    let _ = avx;
+    let tmp = x.to_vec();
+    layernorm_scalar(&tmp, rows, ln, x, true, None);
+}
+
+#[inline]
 fn run_ffn_fused(
     avx: bool,
     h: &mut [f32],
@@ -1749,64 +1814,66 @@ fn run_set_attn_block<const PROFILED: bool>(
     rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
-    let mut ln_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
-    let mut qkv_buf = AlignedUninit::<{ QKV_CAP * 3 * D_MODEL }>::uninit();
-    let mut attn_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
+    {
+        let mut ln_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
+        let mut qkv_buf = AlignedUninit::<{ QKV_CAP * 3 * D_MODEL }>::uninit();
+        let mut attn_buf = AlignedUninit::<{ QKV_CAP * D_MODEL }>::uninit();
 
-    // 1. `k == 1` partition: chunked L1D-resident `ln1 -> w_ov` (zero attention!)
-    if m1_end > 0 {
-        let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        let mut base = 0usize;
-        while base < m1_end {
-            let rem = (m1_end - base).min(QKV_CAP);
-            let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
-            let ln_s = unsafe { ln_buf.as_mut_slice(rem * D_MODEL) };
-            run_layernorm(avx, hs, rem, &blk.ln1, ln_s, false);
-            run_linear(avx, ln_s, rem, &blk.w_ov, hs, true);
-            base += rem;
-        }
-        if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
-    }
-
-    // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP` keep `ln1`, `qkv`, and `attn_out` hot in L1/L2!
-    let mut si = m1_end;
-    let ns = slot_ranges.len();
-    let (mut ln_cold, mut qkv_cold, mut attn_cold) = (Vec::new(), Vec::new(), Vec::new());
-    while si < ns {
-        let cs0 = slot_ranges[si].0;
-        let mut sj = si + 1;
-        while sj < ns && slot_ranges[sj].1 - cs0 <= QKV_CAP { sj += 1; }
-        let rows = slot_ranges[sj - 1].1 - cs0;
-        let hs = &mut h[cs0 * D_MODEL..(cs0 + rows) * D_MODEL];
-        let (ln_s, qkv_s, attn_s) = if rows <= QKV_CAP {
-            unsafe {
-                (
-                    ln_buf.as_mut_slice(rows * D_MODEL),
-                    qkv_buf.as_mut_slice(rows * 3 * D_MODEL),
-                    attn_buf.as_mut_slice(rows * D_MODEL),
-                )
+        // 1. `k == 1` partition: chunked L1D-resident `ln1 -> w_ov` (zero attention!)
+        if m1_end > 0 {
+            let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+            let mut base = 0usize;
+            while base < m1_end {
+                let rem = (m1_end - base).min(QKV_CAP);
+                let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
+                let ln_s = unsafe { ln_buf.as_mut_slice(rem * D_MODEL) };
+                run_layernorm(avx, hs, rem, &blk.ln1, ln_s, false);
+                run_linear(avx, ln_s, rem, &blk.w_ov, hs, true);
+                base += rem;
             }
-        } else {
-            ln_cold.resize(rows * D_MODEL, 0.0);
-            qkv_cold.resize(rows * 3 * D_MODEL, 0.0);
-            attn_cold.resize(rows * D_MODEL, 0.0);
-            (&mut ln_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL], &mut attn_cold[..rows * D_MODEL])
-        };
+            if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+        }
 
-        let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_layernorm(avx, hs, rows, &blk.ln1, ln_s, false);
-        run_linear(avx, ln_s, rows, &blk.qkv, qkv_s, false);
-        if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+        // 2. `k >= 2` partition: exact slot-boundary groups `<= QKV_CAP` keep `ln1`, `qkv`, and `attn_out` hot in L1/L2!
+        let mut si = m1_end;
+        let ns = slot_ranges.len();
+        let (mut ln_cold, mut qkv_cold, mut attn_cold) = (Vec::new(), Vec::new(), Vec::new());
+        while si < ns {
+            let cs0 = slot_ranges[si].0;
+            let mut sj = si + 1;
+            while sj < ns && slot_ranges[sj].1 - cs0 <= QKV_CAP { sj += 1; }
+            let rows = slot_ranges[sj - 1].1 - cs0;
+            let hs = &mut h[cs0 * D_MODEL..(cs0 + rows) * D_MODEL];
+            let (ln_s, qkv_s, attn_s) = if rows <= QKV_CAP {
+                unsafe {
+                    (
+                        ln_buf.as_mut_slice(rows * D_MODEL),
+                        qkv_buf.as_mut_slice(rows * 3 * D_MODEL),
+                        attn_buf.as_mut_slice(rows * D_MODEL),
+                    )
+                }
+            } else {
+                ln_cold.resize(rows * D_MODEL, 0.0);
+                qkv_cold.resize(rows * 3 * D_MODEL, 0.0);
+                attn_cold.resize(rows * D_MODEL, 0.0);
+                (&mut ln_cold[..rows * D_MODEL], &mut qkv_cold[..rows * 3 * D_MODEL], &mut attn_cold[..rows * D_MODEL])
+            };
 
-        let t1 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, attn_s);
-        if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
+            let t0 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+            run_layernorm(avx, hs, rows, &blk.ln1, ln_s, false);
+            run_linear(avx, ln_s, rows, &blk.qkv, qkv_s, false);
+            if let (Some(t), Some((tg, _))) = (t0, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
 
-        let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_linear(avx, attn_s, rows, &blk.proj, hs, true);
-        if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+            let t1 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+            run_set_attention(avx, qkv_s, &slot_ranges[si..sj], cs0, attn_s);
+            if let (Some(t), Some((_, ta))) = (t1, prof_gemm_attn.as_mut()) { **ta += t.elapsed().as_secs_f64(); }
 
-        si = sj;
+            let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
+            run_linear(avx, attn_s, rows, &blk.proj, hs, true);
+            if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
+
+            si = sj;
+        }
     }
 
     // 3. Full-doc L1D-resident fused FFN (no slot-boundary fragmentation!)
@@ -2235,7 +2302,6 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.summ.resize(n * 20, 0.0);
     scratch.gate_in.resize(n * 128, 0.0);
     scratch.gate_h.resize(n * GATE_HIDDEN, 0.0);
-    scratch.gate_ln_out.resize(n * GATE_HIDDEN, 0.0);
     scratch.g_term_loo.resize(n, 0.0);
     scratch.g_para_loo.resize(n, 0.0);
 
@@ -2262,34 +2328,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     //    Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
     tick!(c_enc, {
         run_linear(avx, &scratch.hm, n, &weights.c_enc_hm, &mut scratch.hm_tmp, false);
-        let cols = &weights.xc_sel_cols;
-        for i in 0..n {
-            let s = &doc.slots[scratch.order[i] as usize];
-            let (cs, _) = scratch.slot_ranges[i];
-            let base = &scratch.hm_tmp[i * D_MODEL..(i + 1) * D_MODEL];
-            for (j, cand) in s.cands.iter().enumerate() {
-                let c = cs + j;
-                let dst = &mut scratch.h1[c * D_MODEL..(c + 1) * D_MODEL];
-                #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-                if avx {
-                    unsafe {
-                        avx2::sparse_km48_ln_silu_avx2(
-                            cand.feats.as_ptr(), &weights.c_enc_xc,
-                            weights.c_enc_ln0.weight.as_ptr(), weights.c_enc_ln0.bias.as_ptr(),
-                            base.as_ptr(), dst.as_mut_ptr(),
-                        );
-                    }
-                } else {
-                    sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, dst);
-                }
-                #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-                sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, dst);
-
-                let xs = &mut scratch.xc_sel_pad[c * 16..(c + 1) * 16];
-                for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
-                xs[13] = 0.0; xs[14] = 0.0; xs[15] = 0.0;
-            }
-        }
+        run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad);
     });
 
     // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN)
@@ -2327,22 +2366,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     for hop in 0..HOPS {
         tick!(graph_loo, { build_graph_cand_feats(avx, doc, m, scratch); });
         tick!(g_proj, {
-            #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-            if avx {
-                unsafe {
-                    avx2::g_proj_fused_avx2(&scratch.g_in, &scratch.h1, m, &weights.g_proj_0, &weights.g_proj_ln, &mut scratch.h_cur);
-                }
-            } else {
-                let mut ln_s = vec![0.0f32; m * D_MODEL];
-                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut ln_s, false, false);
-                layernorm_scalar(&ln_s, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
-            }
-            #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-            {
-                let mut ln_s = vec![0.0f32; m * D_MODEL];
-                linear_scalar(&scratch.g_in, m, &weights.g_proj_0, &mut ln_s, false, false);
-                layernorm_scalar(&ln_s, m, &weights.g_proj_ln, &mut scratch.h_cur, true, Some(&scratch.h1));
-            }
+            run_g_proj_fused(avx, &scratch.g_in, &scratch.h1, m, &weights.g_proj_0, &weights.g_proj_ln, &mut scratch.h_cur);
         });
         run_set_attn_block::<PROFILED>(
             avx, &weights.block2, &mut scratch.h_cur, m, scratch.m1_end, &scratch.slot_ranges,
@@ -2367,8 +2391,8 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                 gi[117] = scratch.g_para_loo[i];
             }
             run_linear(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &mut scratch.gate_h, false);
-            run_layernorm(avx, &scratch.gate_h, n, &weights.gate_mlp_ln, &mut scratch.gate_ln_out, true);
-            run_f32_head(avx, &scratch.gate_ln_out, n, &weights.gate_mlp_out, &mut scratch.z_g, false);
+            run_layernorm40_inplace_silu(avx, &mut scratch.gate_h, n, &weights.gate_mlp_ln);
+            run_f32_head(avx, &scratch.gate_h, n, &weights.gate_mlp_out, &mut scratch.z_g, false);
             for i in 0..n {
                 let s = &doc.slots[scratch.order[i] as usize];
                 scratch.p_g[i] = if s.kind == SlotKind::P1Verify { 1.0 } else { sigmoid(scratch.z_g[i]) };
