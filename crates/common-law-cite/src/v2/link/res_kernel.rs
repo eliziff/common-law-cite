@@ -569,13 +569,7 @@ fn sparse_km48_ln_silu_scalar(
             for o in 0..D_MODEL { acc[o] += xv * wk[o]; }
         }
     }
-    let inv_d = 1.0 / (D_MODEL as f32);
-    let mean = acc.iter().copied().sum::<f32>() * inv_d;
-    let var = acc.iter().map(|&v| { let d = v - mean; d * d }).sum::<f32>() * inv_d;
-    let inv_std = (var + LN_EPS).sqrt().recip();
-    for o in 0..D_MODEL {
-        out[o] = silu_half_scalar((acc[o] - mean) * inv_std * ln.weight[o] + ln.bias[o]);
-    }
+    layernorm_scalar(&acc, 1, ln, out, true, None);
 }
 
 fn f32_head_scalar(x: &[f32], rows: usize, head: &F32Head, y: &mut [f32], accumulate: bool) {
@@ -1000,16 +994,17 @@ mod avx2 {
     #[target_feature(enable = "avx2,fma")]
     unsafe fn silu_inplace_8x_avx2(ptr: *mut f32, n: usize) {
         debug_assert!(n % 8 == 0);
+        debug_assert_eq!((ptr as usize) & 31, 0);
         let mut i = 0usize;
         while i + 16 <= n {
-            let a = _mm256_loadu_ps(ptr.add(i));
-            let b = _mm256_loadu_ps(ptr.add(i + 8));
-            _mm256_storeu_ps(ptr.add(i), silu_ps_avx2(a));
-            _mm256_storeu_ps(ptr.add(i + 8), silu_ps_avx2(b));
+            let a = _mm256_load_ps(ptr.add(i));
+            let b = _mm256_load_ps(ptr.add(i + 8));
+            _mm256_store_ps(ptr.add(i), silu_ps_avx2(a));
+            _mm256_store_ps(ptr.add(i + 8), silu_ps_avx2(b));
             i += 16;
         }
         if i < n {
-            _mm256_storeu_ps(ptr.add(i), silu_ps_avx2(_mm256_loadu_ps(ptr.add(i))));
+            _mm256_store_ps(ptr.add(i), silu_ps_avx2(_mm256_load_ps(ptr.add(i))));
         }
     }
 
@@ -1336,6 +1331,18 @@ mod avx2 {
     /// Zero-port-5 aligned-broadcast AVX2 4-head set attention (`shift` subtracts `m1_end`).
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn set_attention_avx2(qkv: &[f32], slot_ranges: &[(usize, usize)], shift: usize, out: &mut [f32]) {
+        macro_rules! for_cnt8 {
+            ($cnt:expr, $m:ident) => {{
+                $m!(0);
+                if $cnt > 1 { $m!(1); }
+                if $cnt > 2 { $m!(2); }
+                if $cnt > 3 { $m!(3); }
+                if $cnt > 4 { $m!(4); }
+                if $cnt > 5 { $m!(5); }
+                if $cnt > 6 { $m!(6); }
+                if $cnt > 7 { $m!(7); }
+            }};
+        }
         macro_rules! accum_half8_4q {
             ($a08:ident, $a18:ident, $a28:ident, $a38:ident, $a04_14:ident, $a24_34:ident,
              $wb:expr, $vp:expr, $cnt:expr) => {{
@@ -1357,14 +1364,7 @@ mod avx2 {
                         $a24_34 = _mm256_fmadd_ps(_mm256_blend_ps(b2, b3, 0xF0), v4, $a24_34);
                     }};
                 }
-                ov!(0);
-                if $cnt > 1 { ov!(1); }
-                if $cnt > 2 { ov!(2); }
-                if $cnt > 3 { ov!(3); }
-                if $cnt > 4 { ov!(4); }
-                if $cnt > 5 { ov!(5); }
-                if $cnt > 6 { ov!(6); }
-                if $cnt > 7 { ov!(7); }
+                for_cnt8!($cnt, ov);
             }};
         }
         macro_rules! accum_half8_2q {
@@ -1382,14 +1382,7 @@ mod avx2 {
                         $a04_14 = _mm256_fmadd_ps(_mm256_blend_ps(b0, b1, 0xF0), v4, $a04_14);
                     }};
                 }
-                ov2!(0);
-                if $cnt > 1 { ov2!(1); }
-                if $cnt > 2 { ov2!(2); }
-                if $cnt > 3 { ov2!(3); }
-                if $cnt > 4 { ov2!(4); }
-                if $cnt > 5 { ov2!(5); }
-                if $cnt > 6 { ov2!(6); }
-                if $cnt > 7 { ov2!(7); }
+                for_cnt8!($cnt, ov2);
             }};
         }
         macro_rules! accum_half8_1q {
@@ -1405,14 +1398,7 @@ mod avx2 {
                         $a4 = _mm_fmadd_ps(_mm256_castps256_ps128(wb), _mm_loadu_ps(vr.add(8)), $a4);
                     }};
                 }
-                ov1!(0);
-                if $cnt > 1 { ov1!(1); }
-                if $cnt > 2 { ov1!(2); }
-                if $cnt > 3 { ov1!(3); }
-                if $cnt > 4 { ov1!(4); }
-                if $cnt > 5 { ov1!(5); }
-                if $cnt > 6 { ov1!(6); }
-                if $cnt > 7 { ov1!(7); }
+                for_cnt8!($cnt, ov1);
             }};
         }
 
@@ -2330,7 +2316,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         }
     }
     let n = scratch.order.len();
-    if n == 0 || m == 0 {
+    if n == 0 {
         for s in &doc.slots {
             scratch.preds.push(SlotPrediction { slot_id: s.slot_id, best_cand: None, p_best: 0.0, margin: 0.0, z_gate: 0.0 });
         }
