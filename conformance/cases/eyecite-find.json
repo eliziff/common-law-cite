@@ -299,12 +299,11 @@
         "citations": [
           {
             "form": "full",
-            "authority": "case",
+            "authority": "journal",
             "fields": {
               "volume": "37",
               "reporter": "A.L.R.4th",
               "page": "972",
-              "reporterCanonical": "A.L.R. 4th",
               "year": "1985"
             },
             "pinpoints": {
