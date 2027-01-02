@@ -559,7 +559,6 @@ fn sparse_km48_ln_silu_scalar(
     w: &KMajor48,
     ln: &LayerNorm,
     base: &[f32],
-    add_res: Option<&[f32]>,
     out: &mut [f32],
 ) {
     let mut acc = [0.0f32; D_MODEL];
@@ -575,9 +574,7 @@ fn sparse_km48_ln_silu_scalar(
     let var = acc.iter().map(|&v| { let d = v - mean; d * d }).sum::<f32>() * inv_d;
     let inv_std = (var + LN_EPS).sqrt().recip();
     for o in 0..D_MODEL {
-        let mut v = silu_scalar((acc[o] - mean) * inv_std * ln.weight[o] + ln.bias[o]);
-        if let Some(r) = add_res { v += r[o]; }
-        out[o] = v;
+        out[o] = silu_scalar((acc[o] - mean) * inv_std * ln.weight[o] + ln.bias[o]);
     }
 }
 
@@ -769,35 +766,22 @@ mod avx2 {
         _mm256_set1_ps(_mm_cvtss_f32(nr))
     }
 
-    /// Pure-FP32 rational `[4/4]` `tanh` SiLU: `u * (1 + uc * P(uc^2) / Q(uc^2))`.
-    /// Eliminates `vroundps` (8-cycle latency) and all integer-domain bypass delays while
-    /// matching scalar `silu` within `< 2e-6` across `[-80, 80]`.
+    /// Pure-FP32 Estrin rational `[4/4]` `tanh` SiLU: `u * (1 + uc * P(uc^2) / Q(uc^2))`.
+    /// Evaluates `p01/p23/q01/q23` in parallel (4x ILP, 3-deep FMA chain vs 4-deep Horner),
+    /// zero `vroundps`, zero integer-domain bypass delays, `< 2e-6` vs scalar across `[-80, 80]`.
     #[inline]
     #[target_feature(enable = "avx2,fma")]
     pub(super) unsafe fn silu_ps_avx2(v: __m256) -> __m256 {
         let u = _mm256_max_ps(_mm256_mul_ps(v, _mm256_set1_ps(0.5_f32)), _mm256_set1_ps(-9.0_f32));
         let uc = _mm256_min_ps(u, _mm256_set1_ps(9.0_f32));
         let u2 = _mm256_mul_ps(uc, uc);
-        let p = _mm256_fmadd_ps(
-            _mm256_fmadd_ps(
-                _mm256_fmadd_ps(
-                    _mm256_fmadd_ps(_mm256_set1_ps(1.2167953e-8_f32), u2, _mm256_set1_ps(1.9654418e-5_f32)),
-                    u2, _mm256_set1_ps(0.0034331632_f32),
-                ),
-                u2, _mm256_set1_ps(0.13326962_f32),
-            ),
-            u2, _mm256_set1_ps(0.9999999_f32),
-        );
-        let q = _mm256_fmadd_ps(
-            _mm256_fmadd_ps(
-                _mm256_fmadd_ps(
-                    _mm256_fmadd_ps(_mm256_set1_ps(7.26212e-7_f32), u2, _mm256_set1_ps(0.00031866747_f32)),
-                    u2, _mm256_set1_ps(0.025634845_f32),
-                ),
-                u2, _mm256_set1_ps(0.4666021_f32),
-            ),
-            u2, _mm256_set1_ps(1.0_f32),
-        );
+        let u4 = _mm256_mul_ps(u2, u2);
+        let p01 = _mm256_fmadd_ps(_mm256_set1_ps(0.13326962_f32), u2, _mm256_set1_ps(0.9999999_f32));
+        let p23 = _mm256_fmadd_ps(_mm256_set1_ps(1.9654418e-5_f32), u2, _mm256_set1_ps(0.0034331632_f32));
+        let q01 = _mm256_fmadd_ps(_mm256_set1_ps(0.4666021_f32), u2, _mm256_set1_ps(1.0_f32));
+        let q23 = _mm256_fmadd_ps(_mm256_set1_ps(0.00031866747_f32), u2, _mm256_set1_ps(0.025634845_f32));
+        let p = _mm256_fmadd_ps(_mm256_fmadd_ps(_mm256_set1_ps(1.2167953e-8_f32), u4, p23), u4, p01);
+        let q = _mm256_fmadd_ps(_mm256_fmadd_ps(_mm256_set1_ps(7.26212e-7_f32), u4, q23), u4, q01);
         let th = _mm256_mul_ps(_mm256_mul_ps(uc, p), rcp_nr_avx2(q));
         _mm256_fmadd_ps(u, th, u)
     }
@@ -1029,6 +1013,10 @@ mod avx2 {
         let x_ptr = x.as_ptr();
         let y_ptr = y.as_mut_ptr();
 
+        let bias_pair = |bp: Option<*const f32>, o: usize| match bp {
+            Some(p) => (_mm256_loadu_ps(p.add(o)), _mm256_loadu_ps(p.add(o + 8))),
+            None => (_mm256_setzero_ps(), _mm256_setzero_ps()),
+        };
         let full6_end = (rows / 6) * 6;
         let mut t_blk = 0usize;
         while t_blk < full6_end {
@@ -1036,10 +1024,7 @@ mod avx2 {
             for p in 0..n16 {
                 let o = p * 16;
                 let panel = w_base.add(p * k_dim * 16);
-                let (b0, b1) = match b_ptr {
-                    Some(bp) => (_mm256_loadu_ps(bp.add(o)), _mm256_loadu_ps(bp.add(o + 8))),
-                    None => (_mm256_setzero_ps(), _mm256_setzero_ps()),
-                };
+                let (b0, b1) = bias_pair(b_ptr, o);
                 let mut t = t_blk;
                 while t < blk_end {
                     gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, b1, has_b, accumulate, apply_silu, [0,1,2,3,4,5]);
@@ -1063,37 +1048,27 @@ mod avx2 {
         while t + 2 <= rows {
             for p in 0..n16 {
                 let o = p * 16;
-                let panel = w_base.add(p * k_dim * 16);
-                let (b0, b1) = match b_ptr {
-                    Some(bp) => (_mm256_loadu_ps(bp.add(o)), _mm256_loadu_ps(bp.add(o + 8))),
-                    None => (_mm256_setzero_ps(), _mm256_setzero_ps()),
-                };
-                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, b1, has_b, accumulate, apply_silu, [0,1]);
+                let (b0, b1) = bias_pair(b_ptr, o);
+                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, apply_silu, [0,1]);
             }
             if has_tail8 {
                 let o = n16 * 16;
                 let panel = w_base.add(n16 * k_dim * 16);
                 let b0 = match b_ptr { Some(bp) => _mm256_loadu_ps(bp.add(o)), None => _mm256_setzero_ps() };
-                gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 1);
-                gemm_tail8!(x_ptr.add((t + 1) * k_dim), y_ptr.add((t + 1) * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 1);
+                for r in 0..2 { gemm_tail8!(x_ptr.add((t + r) * k_dim), y_ptr.add((t + r) * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 1); }
             }
             t += 2;
         }
         if t < rows {
             for p in 0..n16 {
                 let o = p * 16;
-                let panel = w_base.add(p * k_dim * 16);
-                let (b0, b1) = match b_ptr {
-                    Some(bp) => (_mm256_loadu_ps(bp.add(o)), _mm256_loadu_ps(bp.add(o + 8))),
-                    None => (_mm256_setzero_ps(), _mm256_setzero_ps()),
-                };
-                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, b1, has_b, accumulate, apply_silu, [0]);
+                let (b0, b1) = bias_pair(b_ptr, o);
+                gemm_tile16!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(p * k_dim * 16), b0, b1, has_b, accumulate, apply_silu, [0]);
             }
             if has_tail8 {
                 let o = n16 * 16;
-                let panel = w_base.add(n16 * k_dim * 16);
                 let b0 = match b_ptr { Some(bp) => _mm256_loadu_ps(bp.add(o)), None => _mm256_setzero_ps() };
-                gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, panel, b0, has_b, accumulate, apply_silu, 1);
+                gemm_tail8!(x_ptr.add(t * k_dim), y_ptr.add(t * out_dim), k_dim, out_dim, o, w_base.add(n16 * k_dim * 16), b0, has_b, accumulate, apply_silu, 1);
             }
         }
     }
@@ -1154,11 +1129,15 @@ mod avx2 {
         }
     }
 
-    /// Chunked (`FFN_CHUNK=36`) fused `ln2 -> ff1(48->96) + SiLU -> ff2(96->48) + h`.
-    /// Active buffers (`x36`: 6.9 KiB, `mid36`: 13.8 KiB) + one weight panel (3-6 KiB) fit inside
-    /// BOTH E-core 32 KiB and P-core 48 KiB L1D for arbitrary document sizes (eliminating `ff_mid` heap buffer!).
+    /// Chunked (`FFN_CHUNK=72`) fused `ln2 -> ff1(48->96) + SiLU -> ff2(96->48) + h`,
+    /// optionally fusing `sr = s1 + rank_head2(h)` while `h` is still hot in L1D!
     #[target_feature(enable = "avx2,fma")]
-    pub(super) unsafe fn ffn_fused_avx2(h: &mut [f32], rows: usize, blk: &SetAttnWeights) {
+    pub(super) unsafe fn ffn_fused_avx2(
+        h: &mut [f32],
+        rows: usize,
+        blk: &SetAttnWeights,
+        mut rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
+    ) {
         const MID: usize = 2 * D_MODEL;
         let mut x_buf = AlignedUninit::<{ FFN_CHUNK * D_MODEL }>::uninit();
         let mut m_buf = AlignedUninit::<{ FFN_CHUNK * MID }>::uninit();
@@ -1219,6 +1198,11 @@ mod avx2 {
                 if r < rem {
                     gemm_tile16!(m_ptr.add(r * MID), h_ptr.add(r * D_MODEL), MID, D_MODEL, o, panel, b0, b1, true, true, false, [0]);
                 }
+            }
+            if let Some((head, s1, ref mut sr)) = rank_head {
+                let dst = &mut sr[base_t..base_t + rem];
+                dst.copy_from_slice(&s1[base_t..base_t + rem]);
+                f32_head_avx2(core::slice::from_raw_parts(h_ptr, rem * D_MODEL), rem, head, dst, true);
             }
             base_t += rem;
         }
@@ -1726,25 +1710,38 @@ fn run_set_attention(avx: bool, qkv: &[f32], slot_ranges: &[(usize, usize)], shi
 }
 
 #[inline]
-fn run_ffn_fused(avx: bool, h: &mut [f32], rows: usize, blk: &SetAttnWeights) {
+fn run_ffn_fused(
+    avx: bool,
+    h: &mut [f32],
+    rows: usize,
+    blk: &SetAttnWeights,
+    rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
+) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    if avx { unsafe { avx2::ffn_fused_avx2(h, rows, blk) }; return; }
+    if avx { unsafe { avx2::ffn_fused_avx2(h, rows, blk, rank_head) }; return; }
     let _ = avx;
     let mut x_buf = [0.0f32; FFN_CHUNK * D_MODEL];
     let mut m_buf = [0.0f32; FFN_CHUNK * 2 * D_MODEL];
     let mut base = 0usize;
+    let mut rh = rank_head;
     while base < rows {
         let rem = (rows - base).min(FFN_CHUNK);
         let hs = &mut h[base * D_MODEL..(base + rem) * D_MODEL];
         layernorm_scalar(hs, rem, &blk.ln2, &mut x_buf[..rem * D_MODEL], false, None);
         linear_scalar(&x_buf[..rem * D_MODEL], rem, &blk.ff1, &mut m_buf[..rem * 2 * D_MODEL], false, true);
         linear_scalar(&m_buf[..rem * 2 * D_MODEL], rem, &blk.ff2, hs, true, false);
+        if let Some((head, s1, ref mut sr)) = rh {
+            let dst = &mut sr[base..base + rem];
+            dst.copy_from_slice(&s1[base..base + rem]);
+            f32_head_scalar(hs, rem, head, dst, true);
+        }
         base += rem;
     }
 }
 
 /// `SetAttentionBlock` exploiting exact `k == 1` contiguous partitioning (`W_ov = W_proj @ W_v`),
-/// `M_BLK=48` panel-outer GEMMs, zero-stall in-register `w` shuffle attention, and L1D-resident fused FFN.
+/// `M_BLK=72` panel-outer GEMMs, vectorized `K^T` transpose, zero-stall in-register `w` shuffle attention,
+/// and L1D-resident fused FFN (optionally fused with `rank_head2`).
 fn run_set_attn_block<const PROFILED: bool>(
     avx: bool,
     blk: &SetAttnWeights,
@@ -1755,6 +1752,7 @@ fn run_set_attn_block<const PROFILED: bool>(
     ln_tmp: &mut [f32],
     qkv: &mut [f32],
     attn_out: &mut [f32],
+    rank_head: Option<(&F32Head, &[f32], &mut [f32])>,
     mut prof_gemm_attn: Option<(&mut f64, &mut f64)>,
 ) {
     let m2 = m - m1_end;
@@ -1775,11 +1773,11 @@ fn run_set_attn_block<const PROFILED: bool>(
 
         let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
         run_linear(avx, &attn_out[..m2 * D_MODEL], m2, &blk.proj, &mut h[m1_end * D_MODEL..m * D_MODEL], true, false);
-        run_ffn_fused(avx, h, m, blk);
+        run_ffn_fused(avx, h, m, blk, rank_head);
         if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
     } else {
         let t2 = (PROFILED && prof_gemm_attn.is_some()).then(std::time::Instant::now);
-        run_ffn_fused(avx, h, m, blk);
+        run_ffn_fused(avx, h, m, blk, rank_head);
         if let (Some(t), Some((tg, _))) = (t2, prof_gemm_attn.as_mut()) { **tg += t.elapsed().as_secs_f64(); }
     }
 }
@@ -2253,10 +2251,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
                         );
                     }
                 } else {
-                    sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, None, dst);
+                    sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, dst);
                 }
                 #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
-                sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, None, dst);
+                sparse_km48_ln_silu_scalar(&cand.feats, &weights.c_enc_xc, &weights.c_enc_ln0, base, dst);
 
                 let xs = &mut scratch.xc_sel_pad[c * 16..(c + 1) * 16];
                 for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
@@ -2265,10 +2263,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         }
     });
 
-    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses M_BLK=48 + in-reg shuffle attn + fused FFN)
+    // 4. block1 (k=1 uses W_ov bypass, k>=2 uses M_BLK=72 + vectorized K^T + fused FFN)
     run_set_attn_block::<PROFILED>(
         avx, &weights.block1, &mut scratch.h1, m, scratch.m1_end, &scratch.slot_ranges,
-        &mut scratch.ln_tmp, &mut scratch.qkv, &mut scratch.attn_out,
+        &mut scratch.ln_tmp, &mut scratch.qkv, &mut scratch.attn_out, None,
         prof.as_deref_mut().map(|p| (&mut p.b1_gemm, &mut p.b1_attn)),
     );
 
@@ -2297,8 +2295,8 @@ fn score_doc_inner<'a, const PROFILED: bool>(
 
     tick!(graph_loo, { precompute_graph_indices(doc, m, scratch); });
 
-    // 6. 2-hop document-graph refinement
-    for _ in 0..HOPS {
+    // 6. 2-hop document-graph refinement (`rank_head2` fused into `block2` FFN epilogue!)
+    for hop in 0..HOPS {
         tick!(graph_loo, { build_graph_cand_feats(avx, doc, m, scratch); });
         tick!(g_proj, {
             #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
@@ -2319,11 +2317,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         run_set_attn_block::<PROFILED>(
             avx, &weights.block2, &mut scratch.h_cur, m, scratch.m1_end, &scratch.slot_ranges,
             &mut scratch.ln_tmp, &mut scratch.qkv, &mut scratch.attn_out,
+            Some((&weights.rank_head2, &scratch.s1, &mut scratch.sr)),
             prof.as_deref_mut().map(|p| (&mut p.b2_gemm, &mut p.b2_attn)),
         );
         tick!(pool_gate, {
-            scratch.sr.copy_from_slice(&scratch.s1);
-            run_f32_head(avx, &scratch.h_cur, m, &weights.rank_head2, &mut scratch.sr, true);
             pool_rank_and_summary(
                 avx, n, &scratch.slot_ranges, &scratch.xc_sel_pad,
                 &scratch.sr, &scratch.h_cur, Some(&scratch.g_in), &mut scratch.p_rank, &mut scratch.h_win, &mut scratch.summ,
@@ -2331,12 +2328,14 @@ fn score_doc_inner<'a, const PROFILED: bool>(
             compute_1d_loo_means(n, scratch);
             for i in 0..n {
                 let gi = &mut scratch.gate_in[i * 128..(i + 1) * 128];
-                gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
+                if hop == 0 {
+                    gi[0..48].copy_from_slice(&scratch.hm[i * 48..(i + 1) * 48]);
+                    gi[118..128].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]);
+                }
                 gi[48..96].copy_from_slice(&scratch.h_win[i * 48..(i + 1) * 48]);
                 gi[96..116].copy_from_slice(&scratch.summ[i * 20..(i + 1) * 20]);
                 gi[116] = scratch.g_term_loo[i];
                 gi[117] = scratch.g_para_loo[i];
-                gi[118..128].copy_from_slice(&scratch.id_e[i * 10..(i + 1) * 10]);
             }
             run_linear(avx, &scratch.gate_in, n, &weights.gate_mlp_0, &mut scratch.gate_h, false, false);
             run_layernorm(avx, &scratch.gate_h, n, &weights.gate_mlp_ln, &mut scratch.gate_ln_out, true);
@@ -2604,5 +2603,74 @@ mod tests {
         let opts_on = crate::Options { residual_mode: Some(crate::ResidualMode::Balanced), ..opts_off };
         let v_on = crate::v2::link::extract_into(doc, &opts_on, &mut scratch);
         assert!(!v_on.project_citations().is_empty() && !v_on.project_resolutions().is_empty() && !v_on.project_authorities().is_empty());
+    }
+
+    #[test]
+    fn edge_case_shapes_and_ordering_preserve_exact_parity() {
+        use crate::v2::link::residual::{ResidualCandidate, ResidualSlot};
+        let weights = CiteResWeights::embedded();
+        let make_slot = |slot_id: u32, kind: SlotKind, k: usize, para_id: u32, auth_base: u32| -> ResidualSlot {
+            let cands = (0..k).map(|j| {
+                let mut feats = [0.0f32; RESIDUAL_C_FEATS];
+                feats[(j * 3) % RESIDUAL_C_FEATS] = (j as f32 + 1.0) * 0.25;
+                ResidualCandidate {
+                    target: ResidualTarget::Cite(j as u32),
+                    auth_id: auth_base + (j as u32 % 5),
+                    authority: crate::model::Authority::Case,
+                    is_core_cl: j == 0,
+                    is_p1_target: kind == SlotKind::P1Verify && j == 0,
+                    feats,
+                }
+            }).collect();
+            let mut m_feats = [0.0f32; RESIDUAL_M_FEATS];
+            m_feats[0] = (slot_id as f32) * 0.05;
+            ResidualSlot {
+                slot_id,
+                kind,
+                form_bucket: (slot_id % 9) as u8,
+                cite_id: Some(slot_id),
+                span: crate::v2::ir::ByteSpan { start: slot_id * 10, end: slot_id * 10 + 5 },
+                para_id,
+                sent_id: para_id * 2,
+                note_id: if slot_id % 2 == 0 { 1 } else { -1 },
+                quote_id: if slot_id % 3 == 0 { 2 } else { -1 },
+                term_id: slot_id % 4,
+                pin_run_id: if slot_id % 3 == 1 { 1 } else { 0 },
+                raw_cand_count: k as u16,
+                feats: m_feats,
+                cands,
+            }
+        };
+        let cases = vec![
+            ResidualDoc { n_auths: 0, n_paras: 0, n_sents: 0, n_terms: 0, slots: vec![] },
+            ResidualDoc { n_auths: 1, n_paras: 1, n_sents: 1, n_terms: 1, slots: vec![make_slot(10, SlotKind::BareGate, 1, 0, 0)] },
+            ResidualDoc { n_auths: 2, n_paras: 1, n_sents: 1, n_terms: 1, slots: vec![make_slot(20, SlotKind::ExplicitDisambig, 2, 0, 0)] },
+            ResidualDoc { n_auths: 8, n_paras: 1, n_sents: 1, n_terms: 1, slots: vec![make_slot(30, SlotKind::ExplicitDisambig, 17, 0, 0)] },
+            ResidualDoc {
+                n_auths: 10, n_paras: 4, n_sents: 8, n_terms: 5,
+                slots: vec![
+                    make_slot(5, SlotKind::ExplicitDisambig, 17, 0, 0),
+                    make_slot(9, SlotKind::BareGate, 0, 1, 0),
+                    make_slot(2, SlotKind::P1Verify, 1, 1, 2),
+                    make_slot(7, SlotKind::ExplicitDisambig, 5, 2, 1),
+                    make_slot(4, SlotKind::BareGate, 12, 2, 0),
+                    make_slot(1, SlotKind::ExplicitDisambig, 2, 3, 3),
+                ],
+            },
+        ];
+        let (mut s_avx, mut s_sca) = (ResKernelScratch::new(), ResKernelScratch::new());
+        for (ci, doc) in cases.iter().enumerate() {
+            let p_avx = score_doc(weights, doc, SimdMode::Avx2, &mut s_avx).to_vec();
+            let p_sca = score_doc(weights, doc, SimdMode::Scalar, &mut s_sca).to_vec();
+            assert_eq!(p_avx.len(), doc.slots.len());
+            assert_eq!(p_sca.len(), doc.slots.len());
+            for ((s, a), b) in doc.slots.iter().zip(p_avx.iter()).zip(p_sca.iter()) {
+                assert_eq!(a.slot_id, s.slot_id, "case {ci} slot order mismatch");
+                assert_eq!(b.slot_id, s.slot_id);
+                assert_eq!(a.best_cand, b.best_cand, "case {ci} slot {} cand mismatch", s.slot_id);
+                assert!((a.p_best - b.p_best).abs() < 2e-5, "case {ci} slot {} dp={}", s.slot_id, (a.p_best - b.p_best).abs());
+                assert!((a.z_gate - b.z_gate).abs() < 1e-4, "case {ci} slot {} dz={}", s.slot_id, (a.z_gate - b.z_gate).abs());
+            }
+        }
     }
 }
