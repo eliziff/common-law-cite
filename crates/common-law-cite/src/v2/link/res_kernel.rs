@@ -386,7 +386,7 @@ impl CiteResWeights {
         let _reserved = r.take(1)?;
 
         let mut temp_k = [1.0f32; 3];
-        for t in &mut temp_k { *t = r.f32_le()?; }
+        for t in &mut temp_k { *t = r.f32_le()?.recip(); }
         let mut gate_kf = [[[1.0f32, 0.0f32]; 9]; 2];
         for k in 0..2 {
             for fb in 0..9 {
@@ -446,7 +446,7 @@ impl CiteResWeights {
 // ---------------------------------------------------------------------------
 
 /// Calibrated inference score for one [`ResidualSlot`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct SlotPrediction {
     pub slot_id: u32,
     pub best_cand: Option<u16>,
@@ -1204,18 +1204,21 @@ mod avx2 {
             }
             for r in 0..rem {
                 let yr = y_ptr.add(r * H_D);
-                let (v0, v1, v2, v3, v4) = (_mm256_loadu_ps(yr), _mm256_loadu_ps(yr.add(8)), _mm256_loadu_ps(yr.add(16)), _mm256_loadu_ps(yr.add(24)), _mm256_loadu_ps(yr.add(32)));
+                let (v0, v1, v2, v3, v4) = (_mm256_load_ps(yr), _mm256_load_ps(yr.add(8)), _mm256_load_ps(yr.add(16)), _mm256_load_ps(yr.add(24)), _mm256_load_ps(yr.add(32)));
                 let vm = _mm256_set1_ps(hsum_ps_avx2(_mm256_add_ps(_mm256_add_ps(_mm256_add_ps(v0, v1), _mm256_add_ps(v2, v3)), v4)) * INV40);
                 let (d0, d1, d2, d3, d4) = (_mm256_sub_ps(v0, vm), _mm256_sub_ps(v1, vm), _mm256_sub_ps(v2, vm), _mm256_sub_ps(v3, vm), _mm256_sub_ps(v4, vm));
                 let mut vv = _mm256_mul_ps(d0, d0);
                 vv = _mm256_fmadd_ps(d1, d1, vv); vv = _mm256_fmadd_ps(d2, d2, vv);
                 vv = _mm256_fmadd_ps(d3, d3, vv); vv = _mm256_fmadd_ps(d4, d4, vv);
                 let vi = rsqrt_nr_bcast_avx2(hsum_ps_avx2(vv) * INV40 + LN_EPS);
-                let mut acc = _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d0, vi), _mm256_loadu_ps(wp), _mm256_loadu_ps(lbp))), _mm256_loadu_ps(hp));
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d1, vi), _mm256_loadu_ps(wp.add(8)), _mm256_loadu_ps(lbp.add(8)))), _mm256_loadu_ps(hp.add(8)), acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d2, vi), _mm256_loadu_ps(wp.add(16)), _mm256_loadu_ps(lbp.add(16)))), _mm256_loadu_ps(hp.add(16)), acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d3, vi), _mm256_loadu_ps(wp.add(24)), _mm256_loadu_ps(lbp.add(24)))), _mm256_loadu_ps(hp.add(24)), acc);
-                acc = _mm256_fmadd_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps(d4, vi), _mm256_loadu_ps(wp.add(32)), _mm256_loadu_ps(lbp.add(32)))), _mm256_loadu_ps(hp.add(32)), acc);
+                macro_rules! term { ($d:expr, $off:expr) => {
+                    _mm256_mul_ps(silu_ps_avx2(_mm256_fmadd_ps(_mm256_mul_ps($d, vi), _mm256_loadu_ps(wp.add($off)), _mm256_loadu_ps(lbp.add($off)))), _mm256_loadu_ps(hp.add($off)))
+                }; }
+                let mut acc = term!(d0, 0);
+                acc = _mm256_add_ps(acc, term!(d1, 8));
+                acc = _mm256_add_ps(acc, term!(d2, 16));
+                acc = _mm256_add_ps(acc, term!(d3, 24));
+                acc = _mm256_add_ps(acc, term!(d4, 32));
                 *zp_all.add(base_t + r) = hsum_ps_avx2(acc) + head.bias;
             }
             base_t += rem;
@@ -2185,13 +2188,9 @@ fn pool_rank_and_summary(
             sr_out[0] = k_l1p[1];
             sr_out[1] = 1.0; sr_out[2] = 1.0; sr_out[3] = 1.0; sr_out[4] = 0.0;
             sr_out[5..18].copy_from_slice(&xc_sel_pad[cs * 16..cs * 16 + 13]);
-            if let Some(gp) = g_in {
-                let gr = &gp[cs * 10..cs * 10 + 10];
-                sr_out[18] = (gr[6] + gr[7]).clamp(0.0, 4.0) * 0.25;
-                sr_out[19] = (gr[1] + gr[8]).clamp(0.0, 4.0) * 0.25;
-            } else {
-                sr_out[18] = 0.0; sr_out[19] = 0.0;
-            }
+            let (g0, g1) = g_in.map_or((0.0, 0.0), |gp| { let r = &gp[cs * 10..cs * 10 + 10]; (r[6] + r[7], r[1] + r[8]) });
+            sr_out[18] = g0.clamp(0.0, 4.0) * 0.25;
+            sr_out[19] = g1.clamp(0.0, 4.0) * 0.25;
             continue;
         }
 
@@ -2339,9 +2338,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     }
     let n = scratch.order.len();
     if n == 0 {
-        for s in &doc.slots {
-            scratch.preds.push(SlotPrediction { slot_id: s.slot_id, best_cand: None, p_best: 0.0, margin: 0.0, z_gate: 0.0 });
-        }
+        for s in &doc.slots { scratch.preds.push(SlotPrediction { slot_id: s.slot_id, ..Default::default() }); }
         return &scratch.preds;
     }
 
@@ -2441,12 +2438,10 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     }
 
     // 7. Calibrated per-slot predictions written back in original slot order!
-    scratch.preds.resize(n_orig, SlotPrediction { slot_id: 0, best_cand: None, p_best: 0.0, margin: 0.0, z_gate: 0.0 });
+    scratch.preds.resize(n_orig, SlotPrediction::default());
     if n < n_orig {
         for (oi, s) in doc.slots.iter().enumerate() {
-            if s.cands.is_empty() {
-                scratch.preds[oi] = SlotPrediction { slot_id: s.slot_id, best_cand: None, p_best: 0.0, margin: 0.0, z_gate: 0.0 };
-            }
+            if s.cands.is_empty() { scratch.preds[oi] = SlotPrediction { slot_id: s.slot_id, ..Default::default() }; }
         }
     }
     for i in 0..n {
@@ -2456,7 +2451,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
         let k = ce - cs;
         let knd = (s.kind as usize).min(2);
         let fb = (s.form_bucket as usize).min(8);
-        let inv_t = weights.temp_k[knd].recip();
+        let inv_t = weights.temp_k[knd];
         let (best_j, p1, margin) = if k == 1 {
             (0u16, 1.0f32, 1.0f32)
         } else if k == 2 {
