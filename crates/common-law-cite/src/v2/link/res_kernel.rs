@@ -488,6 +488,7 @@ pub struct ResKernelScratch {
     hm: Vec<f32>,
     hm_tmp: Vec<f32>,
     xc_sel_pad: Vec<f32>, // [M, 16] contiguous summary columns (0..13 used, 13..16 zero)
+    auth_ids: Vec<u32>,   // [M] contiguous cand.auth_id packed during c_enc for graph_loo
     h1: Vec<f32>,
     h_cur: Vec<f32>,
     g_in: Vec<f32>,
@@ -1135,9 +1136,10 @@ mod avx2 {
         xc_sel_cols: &[usize; super::XC_SEL_LEN],
         h1: &mut [f32],
         xc_sel_pad: &mut [f32],
+        auth_ids: &mut [u32],
     ) {
         let (wp, bp) = (ln.weight.as_ptr(), ln.bias.as_ptr());
-        let (h1_ptr, xs_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), hm_base.as_ptr());
+        let (h1_ptr, xs_ptr, aid_ptr, hm_ptr) = (h1.as_mut_ptr(), xc_sel_pad.as_mut_ptr(), auth_ids.as_mut_ptr(), hm_base.as_ptr());
         let w_km = w.w_km.as_ptr();
         let z = _mm256_setzero_ps();
 
@@ -1173,6 +1175,7 @@ mod avx2 {
                 let xs = xs_ptr.add(c * 16);
                 for u in 0..super::XC_SEL_LEN { *xs.add(u) = cand.feats[xc_sel_cols[u]]; }
                 *xs.add(13) = 0.0; *xs.add(14) = 0.0; *xs.add(15) = 0.0;
+                *aid_ptr.add(c) = cand.auth_id;
             }
         }
     }
@@ -1759,13 +1762,14 @@ fn run_c_enc_sparse(
     weights: &CiteResWeights,
     h1: &mut [f32],
     xc_sel_pad: &mut [f32],
+    auth_ids: &mut [u32],
 ) {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     if avx {
         unsafe {
             avx2::c_enc_sparse_avx2(
                 doc, order, slot_ranges, hm_base, &weights.c_enc_xc, &weights.c_enc_ln0,
-                &weights.xc_sel_cols, h1, xc_sel_pad,
+                &weights.xc_sel_cols, h1, xc_sel_pad, auth_ids,
             );
         }
         return;
@@ -1782,6 +1786,7 @@ fn run_c_enc_sparse(
             let xs = &mut xc_sel_pad[c * 16..(c + 1) * 16];
             for u in 0..XC_SEL_LEN { xs[u] = cand.feats[cols[u]]; }
             xs[13] = 0.0; xs[14] = 0.0; xs[15] = 0.0;
+            auth_ids[c] = cand.auth_id;
         }
     }
 }
@@ -2016,7 +2021,7 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
 
     for i in 0..n {
         let slot = &doc.slots[scratch.order[i] as usize];
-        let (cs, _) = scratch.slot_ranges[i];
+        let (cs, ce) = scratch.slot_ranges[i];
         let pid = slot.para_id as usize;
         let act_sent = scratch.sent_cnt_vec[slot.sent_id as usize] > 1;
         let act_para = scratch.para_cnt_vec[pid] > 1 || scratch.para_cnt_vec[pid + 1] > 0;
@@ -2026,9 +2031,9 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
         let act_term = scratch.term_cnt[scratch.term_dense[i] as usize] > 1;
         let act_run = slot.pin_run_id > 0 && scratch.run_cnt_map.get(&slot.pin_run_id).copied().unwrap_or(0) > 1;
         if !(act_sent || act_para || act_note || act_quote || act_term || act_run) { continue; }
-        for (j, cand) in slot.cands.iter().enumerate() {
-            let aid = cand.auth_id;
-            let gi = &mut scratch.g_idx[cs + j];
+        for c in cs..ce {
+            let aid = scratch.auth_ids[c];
+            let gi = &mut scratch.g_idx[c];
             if act_sent { gi[0] = intern(&mut scratch.sent_map, &mut n_sent, pack_pair(slot.sent_id, aid)); }
             if act_para { gi[1] = intern(&mut scratch.para_map, &mut n_para, pack_pair(slot.para_id, aid)); }
             if act_note { gi[3] = intern(&mut scratch.note_map, &mut n_note, pack_pair(slot.note_id as u32, aid)); }
@@ -2039,14 +2044,14 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     }
     for i in 0..n {
         let slot = &doc.slots[scratch.order[i] as usize];
-        let (cs, _) = scratch.slot_ranges[i];
+        let (cs, ce) = scratch.slot_ranges[i];
         let check_pp = slot.para_id > 0 && scratch.para_cnt_vec[slot.para_id as usize - 1] > 0;
         let check_np = slot.note_id >= 1 && scratch.note_cnt_map.contains_key(&((slot.note_id - 1) as u32));
         if !check_pp && !check_np { continue; }
-        for (j, cand) in slot.cands.iter().enumerate() {
-            let aid = cand.auth_id;
-            if check_pp { if let Some(&idx) = scratch.para_map.get(&pack_pair(slot.para_id - 1, aid)) { scratch.g_idx[cs + j][2] = idx; } }
-            if check_np { if let Some(&idx) = scratch.note_map.get(&pack_pair((slot.note_id - 1) as u32, aid)) { scratch.g_idx[cs + j][4] = idx; } }
+        for c in cs..ce {
+            let aid = scratch.auth_ids[c];
+            if check_pp { if let Some(&idx) = scratch.para_map.get(&pack_pair(slot.para_id - 1, aid)) { scratch.g_idx[c][2] = idx; } }
+            if check_np { if let Some(&idx) = scratch.note_map.get(&pack_pair((slot.note_id - 1) as u32, aid)) { scratch.g_idx[c][4] = idx; } }
         }
     }
     scratch.g_n_pairs = [n_sent as usize, n_para as usize, n_note as usize, n_quote as usize, n_term as usize, n_run as usize];
@@ -2054,9 +2059,8 @@ fn precompute_graph_indices(doc: &ResidualDoc, m: usize, scratch: &mut ResKernel
     scratch.n_terms_dense = n_td as usize;
 }
 
-fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut ResKernelScratch) {
+fn build_graph_cand_feats(avx: bool, n_auths: usize, m: usize, scratch: &mut ResKernelScratch) {
     let [n_sent, n_para, n_note, n_quote, n_term, n_run] = scratch.g_n_pairs;
-    let n_auths = (doc.n_auths as usize).max(1);
     let n = scratch.order.len();
 
     scratch.t_sent.clear(); scratch.t_sent.resize(n_sent, 0.0);
@@ -2069,14 +2073,12 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
     scratch.para_slot_tot.clear(); scratch.para_slot_tot.resize(scratch.n_paras_dense, 0.0);
 
     for i in 0..n {
-        let slot = &doc.slots[scratch.order[i] as usize];
-        let (cs, _) = scratch.slot_ranges[i];
+        let (cs, ce) = scratch.slot_ranges[i];
         let pg = scratch.p_g[i];
         scratch.para_slot_tot[scratch.para_dense[i] as usize] += pg;
-        for (j, cand) in slot.cands.iter().enumerate() {
-            let c = cs + j;
+        for c in cs..ce {
             let pj = pg * scratch.p_rank[c];
-            let aid = cand.auth_id as usize;
+            let aid = scratch.auth_ids[c] as usize;
             if aid < n_auths { scratch.doc_tot[aid] += pj; }
             let gi = scratch.g_idx[c];
             if gi[0] != 0 { scratch.t_sent[gi[0] as usize] += pj; }
@@ -2098,15 +2100,13 @@ fn build_graph_cand_feats(avx: bool, doc: &ResidualDoc, m: usize, scratch: &mut 
     }
 
     for i in 0..n {
-        let slot = &doc.slots[scratch.order[i] as usize];
-        let (cs, _) = scratch.slot_ranges[i];
+        let (cs, ce) = scratch.slot_ranges[i];
         let pg = scratch.p_g[i];
         let p_tot_val = scratch.para_slot_tot[scratch.para_dense[i] as usize];
-        for (j, cand) in slot.cands.iter().enumerate() {
-            let c = cs + j;
+        for c in cs..ce {
             let pj = pg * scratch.p_rank[c];
             let gi = scratch.g_idx[c];
-            let aid = cand.auth_id as usize;
+            let aid = scratch.auth_ids[c] as usize;
             let g_para = loo(&scratch.t_para, gi[1], pj);
             let g_doc = if aid < n_auths { (scratch.doc_tot[aid] - pj).max(0.0) } else { 0.0 };
 
@@ -2356,6 +2356,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     scratch.hm.resize(n * D_MODEL, 0.0);
     scratch.hm_tmp.resize(n * D_MODEL, 0.0);
     scratch.xc_sel_pad.resize(m * 16, 0.0);
+    scratch.auth_ids.resize(m, 0);
     scratch.h1.resize(m * D_MODEL, 0.0);
     scratch.h_cur.resize(m * D_MODEL, 0.0);
     scratch.g_in.resize(m * 10, 0.0);
@@ -2387,7 +2388,7 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     //    Also packs contiguous `xc_sel_pad [M, 16]` once for all 3 pooling steps.
     tick!(c_enc, {
         run_linear_out48_bias(avx, &scratch.hm, n, &weights.c_enc_hm, &mut scratch.hm_tmp);
-        run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad);
+        run_c_enc_sparse(avx, doc, &scratch.order, &scratch.slot_ranges, &scratch.hm_tmp, weights, &mut scratch.h1, &mut scratch.xc_sel_pad, &mut scratch.auth_ids);
     });
 
     // 4. block1 (k=1 uses W_ov bypass, k>=2 uses L1/L2-resident slot-group chunking + fused FFN + rank_head1)
@@ -2422,8 +2423,9 @@ fn score_doc_inner<'a, const PROFILED: bool>(
     tick!(graph_loo, { precompute_graph_indices(doc, m, scratch); });
 
     // 6. 2-hop document-graph refinement (`rank_head2` fused into `block2` FFN epilogue!)
+    let n_auths = (doc.n_auths as usize).max(1);
     for hop in 0..HOPS {
-        tick!(graph_loo, { build_graph_cand_feats(avx, doc, m, scratch); });
+        tick!(graph_loo, { build_graph_cand_feats(avx, n_auths, m, scratch); });
         tick!(g_proj, {
             run_g_proj_fused(avx, &scratch.g_in, &scratch.h1, m, &weights.g_proj_0, &weights.g_proj_ln, &mut scratch.h_cur);
         });
