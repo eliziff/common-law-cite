@@ -1210,14 +1210,30 @@ mod avx2 {
                 norm!(d0, 0); norm!(d1, 8); norm!(d2, 16); norm!(d3, 24); norm!(d4, 32);
             }
             silu_inplace_8x_avx2(y_ptr, rem * H_D);
-            for r in 0..rem {
-                let yr = y_ptr.add(r * H_D);
-                let mut acc = _mm256_mul_ps(_mm256_load_ps(yr), _mm256_loadu_ps(hp));
-                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(8)), _mm256_loadu_ps(hp.add(8)), acc);
-                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(16)), _mm256_loadu_ps(hp.add(16)), acc);
-                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(24)), _mm256_loadu_ps(hp.add(24)), acc);
-                acc = _mm256_fmadd_ps(_mm256_load_ps(yr.add(32)), _mm256_loadu_ps(hp.add(32)), acc);
-                *zp_all.add(base_t + r) = hsum_ps_avx2(acc) + head.bias;
+            let (h0, h1, h2, h3, h4) = (
+                _mm256_loadu_ps(hp), _mm256_loadu_ps(hp.add(8)), _mm256_loadu_ps(hp.add(16)),
+                _mm256_loadu_ps(hp.add(24)), _mm256_loadu_ps(hp.add(32)),
+            );
+            macro_rules! dot40 { ($yp:expr) => {{
+                let mut a = _mm256_mul_ps(_mm256_load_ps($yp), h0);
+                a = _mm256_fmadd_ps(_mm256_load_ps($yp.add(8)), h1, a);
+                a = _mm256_fmadd_ps(_mm256_load_ps($yp.add(16)), h2, a);
+                a = _mm256_fmadd_ps(_mm256_load_ps($yp.add(24)), h3, a);
+                _mm256_fmadd_ps(_mm256_load_ps($yp.add(32)), h4, a)
+            }}; }
+            let vb = _mm_set1_ps(head.bias);
+            let mut r = 0usize;
+            while r + 4 <= rem {
+                let y0 = y_ptr.add(r * H_D);
+                _mm_storeu_ps(
+                    zp_all.add(base_t + r),
+                    _mm_add_ps(hsum4_avx2(dot40!(y0), dot40!(y0.add(H_D)), dot40!(y0.add(2 * H_D)), dot40!(y0.add(3 * H_D))), vb),
+                );
+                r += 4;
+            }
+            while r < rem {
+                *zp_all.add(base_t + r) = hsum_ps_avx2(dot40!(y_ptr.add(r * H_D))) + head.bias;
+                r += 1;
             }
             base_t += rem;
         }
